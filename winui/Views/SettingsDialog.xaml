@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="NoFilterGPT.Code.Views.SettingsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Style="{StaticResource AppDialog}"
+    Title="Settings"
+    CloseButtonText="Close"
+    DefaultButton="Primary">
+    <!-- The parts on the left, one of them on the right. The same height for all, so nothing jumps. -->
+    <Grid x:Name="Box" Width="680" Height="400" ColumnSpacing="20">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="Side" Width="160"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <ListView x:Name="Parts" SelectionMode="Single" SelectionChanged="Parts_SelectionChanged" Margin="-8,0,0,0" AutomationProperties.Name="Settings"/>
+        <ScrollViewer x:Name="Scroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="0,0,14,0">
+            <Grid>
+                <StackPanel x:Name="AccountPart" Spacing="12" Visibility="Collapsed">
+                    <TextBlock Text="Account" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                    <Border Style="{StaticResource StatCard}" Padding="16,14">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="2">
+                                <TextBlock x:Name="AccountText" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                                <TextBlock x:Name="PlanText" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource SoftBrush}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="SwitchButton" Content="Switch account" Style="{StaticResource QuietButton}" Click="Switch_Click"/>
+                                <Button x:Name="SignButton" Style="{StaticResource QuietButton}" Click="Sign_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel x:Name="OfflinePart" Spacing="12" Visibility="Collapsed">
+                    <TextBlock Text="Offline mode" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                    <Border Style="{StaticResource StatCard}" Padding="16,10">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Use only this PC" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                            <ToggleSwitch x:Name="OfflineSwitch" Grid.Column="1" MinWidth="0" OnContent="On" OffContent="Off" VerticalAlignment="Center" Toggled="Offline_Toggled" AutomationProperties.Name="Offline mode"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource SoftBrush}"
+                               Text="Models and tools on this PC keep working. Cloud models, web search, voice typing, Community and most mini-tools are off until you switch back."/>
+                    <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource MutedBrush}"
+                               Text="Programs that Code runs are told to stay offline too, but a program can ignore that."/>
+                </StackPanel>
+
+                <StackPanel x:Name="ModelsPart" Spacing="12" Visibility="Collapsed">
+                    <TextBlock Text="Your own cloud models" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                    <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource SoftBrush}"
+                               Text="Connect any service that works like OpenAI. Your keys stay on this PC. The models that come with the app are always in the model list, so they are not shown here."/>
+                    <StackPanel x:Name="EndpointRows" Spacing="6"/>
+                    <Button Content="Add a model" Style="{StaticResource QuietButton}" Click="AddEndpoint_Click"/>
+                </StackPanel>
+
+                <StackPanel x:Name="UpdatesPart" Spacing="12" Visibility="Collapsed">
+                    <TextBlock Text="Updates" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                    <Border Style="{StaticResource StatCard}" Padding="16,14">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="1">
+                                    <TextBlock x:Name="VersionText" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                                    <HyperlinkButton x:Name="NewsLink" Content="See what's new" Padding="0" FontSize="13"/>
+                                </StackPanel>
+                                <Button x:Name="UpdateButton" Grid.Column="1" Content="Check for updates" Style="{StaticResource QuietButton}" VerticalAlignment="Center" Click="Update_Click"/>
+                            </Grid>
+                            <PasswordBox x:Name="UpdatePassword" PlaceholderText="Download password" Visibility="Collapsed" KeyDown="UpdatePassword_KeyDown"/>
+                            <TextBlock x:Name="UpdateState" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource SoftBrush}" Visibility="Collapsed"
+                                       AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel x:Name="HelpPart" Spacing="12" Visibility="Collapsed">
+                    <TextBlock Text="Help" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                    <Border Style="{StaticResource StatCard}" Padding="16,14">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="Feedback &amp; support" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                                <TextBlock Text="Found a problem, have an idea or need help? Tell us." TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource SoftBrush}"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Send feedback" Style="{StaticResource QuietButton}" VerticalAlignment="Center" Click="Feedback_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource StatCard}" Padding="16,14">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="Start over" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                                <TextBlock Text="Puts the app back to how it was on the first day." TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource SoftBrush}"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Reset" Style="{StaticResource QuietButton}" VerticalAlignment="Center" Click="Reset_Click"
+                                    AutomationProperties.Name="Reset NoFilterGPT Code"/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</ContentDialog>

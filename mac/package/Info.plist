@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundleName</key><string>NoFilterGPT Code</string>
+    <key>CFBundleDisplayName</key><string>NoFilterGPT Code</string>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSHumanReadableCopyright</key><string>© 2026 NoFilterGPT</string>
+    <!-- The preview shows pages served on this Mac, and the agent may open any site. -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoadsInWebContent</key><true/>
+        <key>NSAllowsLocalNetworking</key><true/>
+    </dict>
+    <!-- macOS shows these when something the agent runs wants to get at them. -->
+    <key>NSMicrophoneUsageDescription</key><string>To write out what you say into the message box, when you press the microphone. The recording is sent to NoFilterGPT to be written out.</string>
+    <key>NSAppleEventsUsageDescription</key><string>A command you approved wants to control another app.</string>
+    <key>NSDesktopFolderUsageDescription</key><string>Your project is in this folder.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>Your project is in this folder.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>Your project is in this folder.</string>
+    <key>NSRemovableVolumesUsageDescription</key><string>Your project is on this drive.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>To open pages and servers on your own network when you ask for it.</string>
+</dict>
+</plist>

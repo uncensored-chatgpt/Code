@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the app's own agent loop (the same source files) against real models, without the window. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- All of the engine; only what draws in the window or needs Windows' own parts stays out. -->
+    <Compile Include="..\..\winui\Services\*.cs" Exclude="..\..\winui\Services\Notify.cs;..\..\winui\Services\MicRecorder.cs;..\..\winui\Services\PageCalls.cs;..\..\winui\Services\ToolRunner.cs" />
+    <Compile Include="..\..\winui\Models\Dtos.cs" />
+  </ItemGroup>
+</Project>

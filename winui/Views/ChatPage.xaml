@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="NoFilterGPT.Code.Views.ChatPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{StaticResource BgBrush}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="RoomsColumn" Width="210"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition x:Name="PeopleColumn" Width="220"/>
+        </Grid.ColumnDefinitions>
+
+        <Grid Background="{StaticResource ChromeBrush}" Padding="12,16,12,12" RowSpacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Rooms" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="8,0,0,0"/>
+            <ListView x:Name="Rooms" Grid.Row="1" SelectionChanged="Rooms_SelectionChanged"/>
+            <StackPanel Grid.Row="2" Spacing="8">
+                <TextBox x:Name="OtherRoom" PlaceholderText="Join by name" KeyDown="OtherRoom_KeyDown"
+                         ToolTipService.ToolTip="Type a room name and press Enter. Anyone who knows the name can join it."/>
+                <Grid ColumnSpacing="10" Padding="8,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="MyAvatar" Width="32" Height="32" CornerRadius="16"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="MyName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="you" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                    </StackPanel>
+                    <Button x:Name="NameButton" Grid.Column="2" Style="{StaticResource QuietButton}" BorderThickness="0" Padding="8"
+                            ToolTipService.ToolTip="Change your name" AutomationProperties.Name="Change your name">
+                        <Button.Flyout>
+                            <Flyout x:Name="NameFlyout" Opening="NameFlyout_Opening">
+                                <StackPanel Spacing="8" Width="240">
+                                    <TextBox x:Name="NameBox" Header="Your name in the chat" MaxLength="24" KeyDown="NameBox_KeyDown"/>
+                                    <Button Content="Save name" Style="{StaticResource PrimaryButton}" Click="SaveName_Click"/>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                        <FontIcon Glyph="&#xE70F;" FontSize="13"/>
+                    </Button>
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid Padding="24,14,20,12" ColumnSpacing="12" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock x:Name="RoomTitle" FontSize="20" FontWeight="SemiBold"/>
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <Ellipse x:Name="StateDot" Width="8" Height="8" VerticalAlignment="Center" Fill="{StaticResource MutedBrush}"/>
+                        <TextBlock x:Name="StateText" Foreground="{StaticResource MutedBrush}" FontSize="13"/>
+                    </StackPanel>
+                </StackPanel>
+                <Button x:Name="OnlineButton" Grid.Column="1" Content="Go offline" Style="{StaticResource QuietButton}" VerticalAlignment="Center" Click="Online_Click"/>
+            </Grid>
+            <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,16,20,8" ViewChanged="Scroll_ViewChanged">
+                <StackPanel x:Name="Log" MaxWidth="860" HorizontalAlignment="Stretch"/>
+            </ScrollViewer>
+            <Button x:Name="NewMessages" Grid.Row="1" Content="New messages" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                    Margin="0,0,0,10" Visibility="Collapsed" Click="NewMessages_Click"/>
+            <StackPanel Grid.Row="2" Padding="24,0,20,16" Spacing="6">
+                <TextBlock x:Name="Notice" FontSize="12.5" Height="18" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                <Border Background="{StaticResource FieldBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="12" Padding="6">
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="MessageBox" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="140" MaxLength="2000" BorderThickness="0" Background="Transparent"
+                                 PreviewKeyDown="Message_KeyDown" TextChanged="Message_TextChanged"/>
+                        <Button x:Name="EmojiButton" Grid.Column="1" Style="{StaticResource QuietButton}" BorderThickness="0" VerticalAlignment="Bottom" Padding="8,6"
+                                ToolTipService.ToolTip="Emoji" AutomationProperties.Name="Emoji">
+                            <Button.Flyout>
+                                <Flyout x:Name="EmojiFlyout" Placement="TopEdgeAlignedRight" Opening="EmojiFlyout_Opening">
+                                    <ScrollViewer x:Name="EmojiScroll" Width="336" MaxHeight="300"/>
+                                </Flyout>
+                            </Button.Flyout>
+                            <FontIcon Glyph="&#xE76E;" FontSize="17"/>
+                        </Button>
+                        <Button x:Name="GifButton" Grid.Column="2" Style="{StaticResource QuietButton}" BorderThickness="0" VerticalAlignment="Bottom" Padding="8,7"
+                                ToolTipService.ToolTip="Send a GIF" AutomationProperties.Name="Send a GIF">
+                            <Button.Flyout>
+                                <Flyout x:Name="GifFlyout" Placement="TopEdgeAlignedRight" Opening="GifFlyout_Opening" Closed="GifFlyout_Closed">
+                                    <Grid Width="380" Height="400" RowSpacing="8">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBox x:Name="GifSearch" PlaceholderText="Search GIPHY" MaxLength="50" TextChanged="GifSearch_TextChanged" AutomationProperties.Name="Search GIPHY"/>
+                                        <ScrollViewer x:Name="GifScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" ViewChanged="GifScroll_ViewChanged"/>
+                                        <TextBlock x:Name="GifNote" Grid.Row="1" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource SoftBrush}"/>
+                                        <TextBlock Grid.Row="2" Text="Powered by GIPHY" FontSize="12" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </Flyout>
+                            </Button.Flyout>
+                            <TextBlock Text="GIF" FontSize="13" FontWeight="Bold"/>
+                        </Button>
+                        <Button x:Name="SendButton" Grid.Column="3" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom" Padding="12,8" Click="Send_Click"
+                                AutomationProperties.Name="Send message">
+                            <FontIcon Glyph="&#xE724;" FontSize="14" Foreground="{StaticResource TextBrush}"/>
+                        </Button>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <Grid x:Name="PeoplePane" Grid.Column="2" Background="{StaticResource ChromeBrush}" Padding="16,16,12,12" RowSpacing="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBlock x:Name="PeopleTitle" Text="Online" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" FontSize="13"/>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="People" Spacing="10"/>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,31 @@
+{
+  "ollama_url": "http://127.0.0.1:11434",
+  "endpoints": [
+    {
+      "id": "cdn-qwen4-abliterated",
+      "name": "NoFilterGPT Code: Ghost Model 35B",
+      "base_url": "https://api.nofiltergpt.com/api/code/v1",
+      "api_key": "",
+      "model": "qwen4-abliterated",
+      "context_length": 131072,
+      "json_tools": false
+    },
+    {
+      "id": "cdn-gemma4-uncensored",
+      "name": "Gemma 4 26B Uncensored",
+      "base_url": "https://api.nofiltergpt.com/api/code/v1",
+      "api_key": "",
+      "model": "gemma4-uncensored",
+      "context_length": 131072,
+      "json_tools": false
+    }
+  ],
+  "vision": {
+    "provider": "openai",
+    "base_url": "https://api.nofiltergpt.com/api/code/v1",
+    "api_key": "",
+    "model": "gemma4-uncensored",
+    "context_length": 131072
+  },
+  "chat": { "default_room": "lobby", "display_name": "" }
+}

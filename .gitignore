@@ -1,0 +1,26 @@
+# Made by the build
+bin/
+obj/
+third_party/
+winui/publish/
+winui/publish-staging/
+mac/out/
+__pycache__/
+tests/last-run.txt
+*.log
+
+# Yours: never commit these
+config.json
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Editors
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store

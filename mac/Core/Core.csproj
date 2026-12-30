@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The engine of NoFilterGPT Code for Mac: the Windows app's own files (copied and adapted by sync.py into Generated) plus Mac\*.cs. -->
+  <Import Project="Generated\version.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>NoFilterGPT.Code</RootNamespace>
+    <AssemblyName>NoFilterGPT.Code.Core</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Version Condition="'$(Version)' == ''">1.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="NoFilterGPT Code" />
+    <InternalsVisibleTo Include="MacTests" />
+  </ItemGroup>
+</Project>

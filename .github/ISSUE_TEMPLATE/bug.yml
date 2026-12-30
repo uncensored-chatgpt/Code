@@ -1,0 +1,36 @@
+name: Something doesn't work
+description: Tell us what went wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? A picture helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Your computer
+      options: [Windows 11, Windows 10, Mac]
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: Where does the model run?
+      options: [On my computer (built-in engine), On my computer (Ollama), My own server, NoFilterGPT cloud, Alternative Cloud, It happens without a model]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown at the bottom of Settings
+  - type: textarea
+    id: log
+    attributes:
+      label: Error text
+      description: Please take out keys, passwords and private names first.
+      render: text
