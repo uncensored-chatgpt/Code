@@ -31,7 +31,7 @@ ou connectez-vous pour utiliser des modèles non censurés dans le cloud. Ni cl�
 > [!CAUTION]
 > L'agent exécute de vraies commandes sur votre ordinateur, avec vos droits. Il demande avant celles qu'on ne peut pas annuler, mais c'est un filet de sécurité, pas une garantie. Lisez avant d'autoriser, et gardez votre travail important dans Git.
 
-<p align="center"><img src="images/app.png" alt="NoFilterGPT Code : à gauche la discussion avec l'agent, à droite la page qu'il vient de créer"></p>
+<p align="center"><img src="images/app-window.png" alt="NoFilterGPT Code : à gauche la discussion avec l'agent, à droite la page qu'il vient de créer"></p>
 
 Dites ce que vous voulez avec vos propres mots. Il lit votre projet, écrit et modifie les fichiers, lance des commandes, ouvre le résultat, le regarde et corrige ce qui ne va pas. Vous voyez chaque étape et pouvez annuler ses modifications de fichiers.
 

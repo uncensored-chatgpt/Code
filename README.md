@@ -31,7 +31,7 @@ or sign in and use uncensored models in the cloud. No key, no <code>.env</code>,
 > [!CAUTION]
 > The agent runs real commands on your computer, with your rights. It asks before the ones that can't be undone, but that is a safety net, not a guarantee. Read before you allow, and keep work that matters in Git.
 
-<p align="center"><img src="docs/images/app.png" alt="NoFilterGPT Code: the chat with the agent on the left, the page it just built running on the right"></p>
+<p align="center"><img src="docs/images/app-window.png" alt="NoFilterGPT Code: the chat with the agent on the left, the page it just built running on the right"></p>
 
 Tell it what you want in your own words. It reads your project, writes and edits the files, runs commands, opens the result, looks at it, and fixes what is wrong. You watch every step, and can take its file changes back.
 

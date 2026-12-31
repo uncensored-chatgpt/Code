@@ -31,7 +31,7 @@
 > [!CAUTION]
 > 代理會以你的權限在你的電腦上執行真實的指令。遇到無法復原的指令，它會先徵求你的同意，但這只是一張安全網，並非絕對保證。允許之前請先看清楚，重要的工作請用 Git 管理。
 
-<p align="center"><img src="images/app.png" alt="NoFilterGPT Code：左側是與代理的對話，右側是它剛做好的網頁"></p>
+<p align="center"><img src="images/app-window.png" alt="NoFilterGPT Code：左側是與代理的對話，右側是它剛做好的網頁"></p>
 
 用自己的話說出你想要什麼。它會閱讀你的專案，撰寫和修改檔案，執行指令，開啟結果查看，並修正問題。每一步你都看得到，它對檔案的更動也可以收回。
 

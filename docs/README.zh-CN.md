@@ -31,7 +31,7 @@
 > [!CAUTION]
 > 智能体会以你的权限在你的电脑上执行真实命令。对于无法撤销的命令，它会先征求你的同意，但这只是一张安全网，并不是绝对保证。允许之前请先看清楚，重要的工作请用 Git 管理。
 
-<p align="center"><img src="images/app.png" alt="NoFilterGPT Code：左侧是与智能体的对话，右侧是它刚刚做好的网页"></p>
+<p align="center"><img src="images/app-window.png" alt="NoFilterGPT Code：左侧是与智能体的对话，右侧是它刚刚做好的网页"></p>
 
 用自己的话说出你想要什么。它会阅读你的项目，编写和修改文件，运行命令，打开结果查看，并修复问题。每一步你都看得见，它对文件的改动也可以撤回。
 

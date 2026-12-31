@@ -31,7 +31,7 @@ o inicia sesión y usa modelos sin censura en la nube. Sin clave, sin <code>.env
 > [!CAUTION]
 > El agente ejecuta comandos reales en tu ordenador, con tus permisos. Pregunta antes de los que no se pueden deshacer, pero es una red de seguridad, no una garantía. Lee antes de permitir y guarda en Git el trabajo que te importa.
 
-<p align="center"><img src="images/app.png" alt="NoFilterGPT Code: a la izquierda el chat con el agente, a la derecha la página que acaba de crear"></p>
+<p align="center"><img src="images/app-window.png" alt="NoFilterGPT Code: a la izquierda el chat con el agente, a la derecha la página que acaba de crear"></p>
 
 Di lo que quieres con tus propias palabras. Lee tu proyecto, escribe y edita los archivos, ejecuta comandos, abre el resultado, lo mira y corrige lo que está mal. Ves cada paso y puedes deshacer sus cambios en los archivos.
 
