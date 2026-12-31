@@ -6,6 +6,11 @@
 Работает с моделью на вашем компьютере, бесплатно и без аккаунта,<br>
 а после входа — с моделями без цензуры в облаке. Без ключей, без <code>.env</code>, без настройки.</p>
 
+<p align="center">
+<a href="https://github.com/uncensored-chatgpt/Code/releases/latest/download/NoFilterGPT-Code-Setup.exe"><img src="https://img.shields.io/badge/Download-Windows-ff3860?labelColor=1d1d20&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTMgNS42IDEwLjQgNC41djdIM3pNMTEuNCA0LjQgMjEgM3Y4LjVoLTkuNnpNMyAxMi41aDcuNHY3TDMgMTguNHpNMTEuNCAxMi41SDIxVjIxbC05LjYtMS40eiIvPjwvc3ZnPg%3D%3D&amp;logoColor=white&amp;style=for-the-badge" alt="Download for Windows"></a>
+<a href="https://github.com/uncensored-chatgpt/Code/releases/latest/download/NoFilterGPT-Code.dmg"><img src="https://img.shields.io/badge/Download-Mac-ff3860?labelColor=1d1d20&amp;logo=apple&amp;logoColor=white&amp;style=for-the-badge" alt="Download for Mac"></a>
+</p>
+
 <p align="center"><a href="../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <b>Русский</b> · <a href="README.uk.md">Українська</a></p>
 
 <p align="center"><a href="https://nofiltergpt.com">Сайт</a> · <a href="#quick-start">Быстрый старт</a> · <a href="#what-it-does">Что он умеет</a> · <a href="#models">Модели</a> · <a href="#your-files-stay-yours">Ваши файлы остаются вашими</a> · <a href="#what-it-connects-to">К чему он подключается</a> · <a href="https://nofiltergpt.com/changelog#code">Что нового</a> · <a href="../CONTRIBUTING.md">Участие в разработке</a></p>

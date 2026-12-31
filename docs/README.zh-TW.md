@@ -6,6 +6,11 @@
 用自己電腦上的模型執行，免費且不需帳號；<br>
 也可以登入，使用雲端的無審查模型。不需金鑰、不需 <code>.env</code>、不需設定。</p>
 
+<p align="center">
+<a href="https://github.com/uncensored-chatgpt/Code/releases/latest/download/NoFilterGPT-Code-Setup.exe"><img src="https://img.shields.io/badge/Download-Windows-ff3860?labelColor=1d1d20&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTMgNS42IDEwLjQgNC41djdIM3pNMTEuNCA0LjQgMjEgM3Y4LjVoLTkuNnpNMyAxMi41aDcuNHY3TDMgMTguNHpNMTEuNCAxMi41SDIxVjIxbC05LjYtMS40eiIvPjwvc3ZnPg%3D%3D&amp;logoColor=white&amp;style=for-the-badge" alt="Download for Windows"></a>
+<a href="https://github.com/uncensored-chatgpt/Code/releases/latest/download/NoFilterGPT-Code.dmg"><img src="https://img.shields.io/badge/Download-Mac-ff3860?labelColor=1d1d20&amp;logo=apple&amp;logoColor=white&amp;style=for-the-badge" alt="Download for Mac"></a>
+</p>
+
 <p align="center"><a href="../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>繁體中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a></p>
 
 <p align="center"><a href="https://nofiltergpt.com">官方網站</a> · <a href="#quick-start">快速開始</a> · <a href="#what-it-does">功能</a> · <a href="#models">模型</a> · <a href="#your-files-stay-yours">你的檔案由你作主</a> · <a href="#what-it-connects-to">它會連線到哪裡</a> · <a href="https://nofiltergpt.com/changelog#code">更新紀錄</a> · <a href="../CONTRIBUTING.md">參與貢獻</a></p>

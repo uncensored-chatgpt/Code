@@ -6,6 +6,11 @@
 Run it on a model on your own computer, free and without an account,<br>
 or sign in and use uncensored models in the cloud. No key, no <code>.env</code>, no setup.</p>
 
+<p align="center">
+<a href="https://github.com/uncensored-chatgpt/Code/releases/latest/download/NoFilterGPT-Code-Setup.exe"><img src="https://img.shields.io/badge/Download-Windows-ff3860?labelColor=1d1d20&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTMgNS42IDEwLjQgNC41djdIM3pNMTEuNCA0LjQgMjEgM3Y4LjVoLTkuNnpNMyAxMi41aDcuNHY3TDMgMTguNHpNMTEuNCAxMi41SDIxVjIxbC05LjYtMS40eiIvPjwvc3ZnPg%3D%3D&amp;logoColor=white&amp;style=for-the-badge" alt="Download for Windows"></a>
+<a href="https://github.com/uncensored-chatgpt/Code/releases/latest/download/NoFilterGPT-Code.dmg"><img src="https://img.shields.io/badge/Download-Mac-ff3860?labelColor=1d1d20&amp;logo=apple&amp;logoColor=white&amp;style=for-the-badge" alt="Download for Mac"></a>
+</p>
+
 <p align="center"><b>English</b> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/README.zh-TW.md">繁體中文</a> · <a href="docs/README.ja.md">日本語</a> · <a href="docs/README.ko.md">한국어</a> · <a href="docs/README.fr.md">Français</a> · <a href="docs/README.es.md">Español</a> · <a href="docs/README.ru.md">Русский</a> · <a href="docs/README.uk.md">Українська</a></p>
 
 <p align="center"><a href="https://nofiltergpt.com">Website</a> · <a href="#quick-start">Quick start</a> · <a href="#what-it-does">What it does</a> · <a href="#models">Models</a> · <a href="#your-files-stay-yours">Your files stay yours</a> · <a href="#what-it-connects-to">What it connects to</a> · <a href="https://nofiltergpt.com/changelog#code">Changelog</a> · <a href="CONTRIBUTING.md">Contributing</a></p>
@@ -34,7 +39,16 @@ Tell it what you want in your own words. It reads your project, writes and edits
 
 There is no key to get, no `.env` to fill in and no config file to edit.
 
-### Windows
+### Download the app
+
+| Your computer | File | Size |
+|---|---|---|
+| Windows 10 or 11, 64-bit | [NoFilterGPT-Code-Setup.exe](https://github.com/uncensored-chatgpt/Code/releases/latest/download/NoFilterGPT-Code-Setup.exe) | 144 MB |
+| Mac with Apple silicon, macOS 15 or newer | [NoFilterGPT-Code.dmg](https://github.com/uncensored-chatgpt/Code/releases/latest/download/NoFilterGPT-Code.dmg) | 85 MB |
+
+**Windows** shows a blue warning, because the installer isn't signed yet. Click **More info**, then **Run anyway**. Its SHA-256 fingerprint is in the [release](https://github.com/uncensored-chatgpt/Code/releases/latest), so you can check that you got the right file. **On the Mac**, open the file and drag the app to Applications. Apple has checked it.
+
+### Or build it on Windows
 
 1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
 2. Get the code:
@@ -43,7 +57,7 @@ There is no key to get, no `.env` to fill in and no config file to edit.
    ```
 3. Open the folder and double-click **`build.cmd`**. The first build downloads its packages and the model engine, then the app opens.
 
-### Mac
+### Or build it on the Mac
 
 Needs Apple silicon, macOS 15 or newer, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and Xcode's command line tools (`xcode-select --install`).
 
@@ -127,6 +141,7 @@ There is no analytics or tracking code in this app. With a local model and offli
 | Public proxy lists, `ipify`, `ip-api`, Cloudflare | While the app is open. It keeps some working public proxies ready for websites that refuse your address. The agent only uses them if you let it, and offline mode stops this |
 | `flagcdn.com` | You open the Proxies page: the little flags |
 | Any page | You or the agent open it |
+| NoFilterGPT's own servers | Only the downloaded app: for the community chat, a tested list of public proxies, and to look for new versions |
 
 Chats and settings are kept in `%LOCALAPPDATA%\NoFilterGPT Code` on Windows and `~/Library/Application Support/NoFilterGPT Code` on the Mac.
 
@@ -169,17 +184,17 @@ For cloud models, no. For local ones, the app scores how well a model fits your 
 <details>
 <summary><b>Are there ready-made downloads?</b></summary>
 
-Not here. This is the source code, and you build it with one double-click.
+Yes, for [Windows and Mac](#download-the-app). The downloaded app also has the community chat, which a build from this source leaves out.
 </details>
 
 <details>
 <summary><b>How do I update?</b></summary>
 
-`git pull`, then `build.cmd` again (or `./build.sh` on the Mac). Your chats and settings stay.
+Download the new version and open it, like the first time. If you build it yourself: `git pull`, then `build.cmd` again (or `./build.sh` on the Mac). Your chats and settings stay.
 </details>
 
 <details>
-<summary><b>Can I use it next to the app from nofiltergpt.com?</b></summary>
+<summary><b>Can I use my own build next to the downloaded app?</b></summary>
 
 Yes. They share your chats and settings, so only one of them is open at a time.
 </details>
