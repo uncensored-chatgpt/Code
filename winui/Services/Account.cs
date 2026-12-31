@@ -28,7 +28,7 @@ public static class Account
 
     public sealed record Pack(long Tokens, int Cents);
     // Free: this account is not charged for it.
-    public sealed record Paid(string Model, double In, double Out, bool Free, string Name = "", int Context = 0, bool Sees = true, bool Tools = true);
+    public sealed record Paid(string Model, double In, double Out, bool Free, string Name = "", int Context = 0, bool Sees = true, bool Tools = true, bool Off = false);
 
     sealed class Saved
     {
@@ -98,6 +98,8 @@ public static class Account
     public static Paid? Price(string model) => Now.Paid.FirstOrDefault(p => p.Model == model);
     // "Alternative Cloud": other companies' models, paid from the balance. The server has the list, so it can change without a new app.
     public static List<Paid> Sold => Now.Paid;
+    // Changes whenever a price does.
+    public static string Prices => string.Join(",", Now.Paid.Select(p => p.Model + p.In + "/" + p.Out + p.Off));
     // A model that came later only shows while the server says it has it. A paid one needs an account to pay from.
     public static bool Offers(string model) => model == AppConfig.First || model != AppConfig.Retired && model != AppConfig.Hidden && SignedIn && Now.Known.Contains(model);
 
@@ -245,7 +247,8 @@ public static class Account
                     .Select(m => new Paid(Str(m, "id"), m.GetProperty("price").GetProperty("in").GetDouble(), m.GetProperty("price").GetProperty("out").GetDouble(),
                         m.TryGetProperty("free", out var free) && free.ValueKind == JsonValueKind.True, Str(m, "name"),
                         m.TryGetProperty("context", out var room) && room.TryGetInt32(out var tokens) ? tokens : 0,
-                        !(m.TryGetProperty("sees", out var sees) && sees.ValueKind == JsonValueKind.False), !(m.TryGetProperty("tools", out var tools) && tools.ValueKind == JsonValueKind.False))).ToList(),
+                        !(m.TryGetProperty("sees", out var sees) && sees.ValueKind == JsonValueKind.False), !(m.TryGetProperty("tools", out var tools) && tools.ValueKind == JsonValueKind.False),
+                        m.TryGetProperty("off", out var off) && off.ValueKind == JsonValueKind.True)).ToList(),
                 Others = r.TryGetProperty("others", out var others) && others.ValueKind == JsonValueKind.True,
                 Known = r.GetProperty("models").EnumerateArray().Select(m => Str(m, "id")).ToList(),
                 Allowed = r.GetProperty("models").EnumerateArray().Where(m => m.GetProperty("allowed").GetBoolean()).Select(m => Str(m, "id")).ToList(),

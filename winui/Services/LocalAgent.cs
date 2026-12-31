@@ -1293,6 +1293,9 @@ public sealed class LocalAgent
                 var root = doc.RootElement;
                 if (root.TryGetProperty("error", out var error) && error.ValueKind != JsonValueKind.Null && ErrorCode(data) is "cut_off" or "model_down" or "busy")
                     throw new CutOff(AppConfig.ExtractError(data, 0));
+                // The server gave up on this answer halfway. Asking again usually works.
+                if (ours && error.ValueKind == JsonValueKind.Object && error.TryGetProperty("type", out var kind) && kind.ValueKind == JsonValueKind.String && kind.GetString() == "server_error")
+                    throw new CutOff(AppConfig.ExtractError(data, 0));
                 if (root.TryGetProperty("error", out error) && error.ValueKind != JsonValueKind.Null)
                     throw new InvalidOperationException(error.ValueKind == JsonValueKind.Object && error.TryGetProperty("message", out var em) ? em.ToString() : error.ToString());
                 if (root.TryGetProperty("usage", out var usage) && usage.ValueKind == JsonValueKind.Object)

@@ -78,7 +78,7 @@ open "out/NoFilterGPT Code.app"
 <div align="center">
 <table>
 <tr>
-<td colspan="2"><img src="docs/images/browser.png" alt="The agent reads a Wikipedia page in its own browser and answers a question about it"><br><sub><b>Its own browser.</b> It opens websites beside the chat, clicks, types and reads, while you watch.</sub></td>
+<td colspan="2"><img src="docs/images/browser.png" alt="The agent reads a slang dictionary from 1811 in its own browser and lists insults for a lazy boss"><br><sub><b>Its own browser.</b> It opens websites beside the chat, clicks, types and reads, while you watch.</sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/images/ask-first.png" alt="The app asks before a command that deletes files"><br><sub><b>Asks first.</b> Commands that can't be undone wait for your OK.</sub></td>

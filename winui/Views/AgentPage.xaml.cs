@@ -498,7 +498,7 @@ public sealed partial class AgentPage : UserControl
     }
 
     string _accountSeen = AccountKind();
-    static string AccountKind() => Account.SignedIn + "|" + Account.Pro + "|" + Account.Models + "|" + Account.Known + "|" + Account.Others;
+    static string AccountKind() => Account.SignedIn + "|" + Account.Pro + "|" + Account.Models + "|" + Account.Known + "|" + Account.Others + "|" + Account.Prices;
 
     // Signed in or out, or the plan changed: the locks in the model list change with it.
     // While there is still something left: say so, with a way to get more.
@@ -710,6 +710,8 @@ public sealed partial class AgentPage : UserControl
             _lockShown = true;
             return;
         }
+        if (why == "off")
+            text = (SelectedModel?.Label ?? "This model") + " is not available right now. Please choose another model.";
         if (why == "signin")
             ShowBanner(text ?? "Cloud models need a NoFilterGPT Pro subscription. Sign in if you have one. Models on your PC work without an account.", InfoBarSeverity.Warning,
                 "Sign in", () => { Banner.IsOpen = false; _ = SignIn(); });
@@ -1043,6 +1045,8 @@ public sealed partial class AgentPage : UserControl
         // A key saved in Settings works without signing in.
         var locked = Offline.On && !Account.IsNear(ep.BaseUrl) ? "offline" : !ours || Account.Allows(ep.Model) ? "" : Account.SignedIn ? "subscribe" : ep.KeySet ? "" : "signin";
         var sold = ours ? Account.Price(ep.Model) : null;
+        if (locked.Length == 0 && sold is { Off: true })
+            locked = "off";
         var size = SizeInName(display);
         return new ModelChoice
         {
@@ -1371,12 +1375,20 @@ public sealed partial class AgentPage : UserControl
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(ModelButton, "Model: " + (c?.Label ?? "none"));
     }
 
+    DateTime _pricesAsked = DateTime.UtcNow;     // asked when the app starts
+
     void ModelFlyout_Opened(object sender, object e)
     {
         ModelPane.Width = Math.Clamp(_width - 80, 420, 760);
         ModelList.MaxHeight = Math.Clamp(ActualHeight - 300, 160, 520);
         FillModelList();
         ModelSearch.Focus(FocusState.Programmatic);
+        // An app that stays open for days shows today's prices too.
+        if (Account.SignedIn && !Offline.On && DateTime.UtcNow - _pricesAsked > TimeSpan.FromHours(1))
+        {
+            _pricesAsked = DateTime.UtcNow;
+            _ = Account.Refresh();
+        }
     }
 
     void ModelFilter_Changed(object sender, object e)
@@ -1505,7 +1517,7 @@ public sealed partial class AgentPage : UserControl
             : _loading != null ? "Loading into your PC's memory\u2026"
             : local ? (ready ? "Loaded and running on your PC. The model does not send your chat anywhere."
                 : loaded.Length > 0 ? "Runs on your PC. Loading it replaces " + loaded + "." : "Runs on your PC. Press Load, or just send a message.")
-            : (c.Note.Length > 0 ? c.Note + " " : "") + (c.Paid ? "Alternative Cloud: runs at another company through NoFilterGPT, not on your PC." : c.Ours ? "Runs on NoFilterGPT servers, not on your PC." : c.Provider == "cloudflare" ? "Runs at Cloudflare, not on your PC." : c.Near ? "Runs on your own server, on this PC or your network." : "Runs in the cloud, not on your PC.")
+            : (!c.Paid ? "" : c.Price.Length > 0 ? c.Price + " " : c.Note + " ") + (c.Paid ? "Alternative Cloud: runs at another company through NoFilterGPT, not on your PC." : c.Ours ? "Runs on NoFilterGPT servers, not on your PC." : c.Provider == "cloudflare" ? "Runs at Cloudflare, not on your PC." : c.Near ? "Runs on your own server, on this PC or your network." : "Runs in the cloud, not on your PC.")
                 + (loaded.Length > 0 ? " " + loaded + " is still in your PC's memory." : "");
 
 
@@ -2620,7 +2632,7 @@ public sealed partial class AgentPage : UserControl
         if (SelectedModel is not { IsHeader: false, Model.Length: > 0 } choice)
             throw new MiniTools.Refused("This tool asks the AI. Choose a model on the Code page first.");
         if (choice.Locked.Length > 0)
-            throw new MiniTools.Refused("This tool asks the AI, and " + choice.Label + (choice.Locked == "offline" ? " needs the internet. Offline mode is on." : " needs NoFilterGPT Pro.") + " Choose another model on the Code page, for example one on your PC.");
+            throw new MiniTools.Refused("This tool asks the AI, and " + choice.Label + (choice.Locked == "offline" ? " needs the internet. Offline mode is on." : choice.Locked == "off" ? " is not available right now." : " needs NoFilterGPT Pro.") + " Choose another model on the Code page, for example one on your PC.");
         if (picture && Blind(choice))
             throw new MiniTools.Refused(choice.Label + " cannot see pictures. Choose a model marked \u201CSees images\u201D on the Code page.");
         PictureReader.Model = choice.Label;

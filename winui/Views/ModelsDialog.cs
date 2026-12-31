@@ -34,7 +34,7 @@ public static class ModelsDialog
         if (c.Size.Length > 0)
             made.Add(Badge(c.Size, Gray));
         if (c.Locked.Length > 0)
-            made.Insert(0, Badge(c.Locked == "offline" ? "Needs internet" : c.Locked == "subscribe" ? "\U0001F512 Pro" : "\U0001F512 Sign in", Amber));
+            made.Insert(0, Badge(c.Locked == "offline" ? "Needs internet" : c.Locked == "off" ? "Not available now" : c.Locked == "subscribe" ? "\U0001F512 Pro" : "\U0001F512 Sign in", Amber));
         if (!brief && c.Sees is { } sees)
             made.Add(sees ? Badge("Sees images", Blue) : Badge("Text only", Gray));
         if (!brief && c.Tools is { } tools)

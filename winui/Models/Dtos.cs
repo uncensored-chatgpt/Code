@@ -101,7 +101,7 @@ public sealed class ModelChoice
     public string Size { get; init; } = "";
     // File size of a model on this PC, for the Fast/Slow badge. 0 = not a local file.
     public long FileSize { get; init; }
-    // Why one of our models cannot be used yet: "" = it can, "signin", or "subscribe".
+    // Why a model cannot be used right now: "" = it can, "signin", "subscribe", "offline", or "off" (nobody offers it at the moment).
     public string Locked { get; init; } = "";
     public bool IsHeader { get; init; }
     // For a heading: how the models under it are paid, and which look it gets (ours, paid, pc or other).
@@ -115,8 +115,17 @@ public sealed class ModelChoice
     public bool Paid => Ours && (Model == Services.AppConfig.Mistral || Services.Account.Price(Model) != null);
     public string Note => !Paid ? ""
         : Services.Account.Price(Model) is not { } p ? "Paid from your balance."
-        : p.Free ? "No charge for your account."
-        : "Paid from your balance: " + Dollars(p.In) + " per million tokens in, " + Dollars(p.Out) + " out.";
+        : p.Off ? "Not available right now. It comes back by itself."
+        : Price + " A small task costs " + SmallTask(p) + "." + (p.Free ? " Your account is not charged." : "");
+    // "$0.22 per million tokens in, $0.62 out."
+    public string Price => Services.Account.Price(Model) is { Off: false } p ? Dollars(p.In) + " per million tokens in, " + Dollars(p.Out) + " out." : "";
+    // Measured with the app: about 10,000 tokens read and 1,000 written.
+    static string SmallTask(Services.Account.Paid p) => Math.Round((p.In * 10_000 + p.Out * 1_000) / 10_000, 1) switch
+    {
+        < 1 => "less than 1 cent",
+        < 1.5 => "about 1 cent",
+        var cents => "about " + Math.Round(cents) + " cents",
+    };
     static string Dollars(double d) => "$" + d.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 }
 
