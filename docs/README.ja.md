@@ -85,7 +85,7 @@ open "out/NoFilterGPT Code.app"
 | **自分のパソコン**：[Ollama](https://ollama.com) | なし。モデルは一覧に表示されます | 無料 |
 | **自分のサーバー** | 設定でアドレスを入力。OpenAI のチャット形式に対応していれば使えます | 無料 |
 | **NoFilterGPT クラウド** | サインイン | NoFilterGPT のサブスクリプションに含まれます |
-| **Alternative Cloud**：他社のモデル | サインイン | NoFilterGPT の残高から支払い |
+| **Alternative Cloud**：他社のモデル | NoFilterGPT のサブスクリプション | NoFilterGPT の残高から支払い |
 
 <p align="center"><img src="images/models.png" width="640" alt="あなたのパソコンとの相性スコア。"><br><sub><b>あなたのパソコンとの相性スコア。</b> モデルがあなたのパソコンにどれだけ合うかを 10 点満点で示します。速さ、使えるサイズ、コーディングツール、新しさ、人気をもとにしています。</sub></p>
 

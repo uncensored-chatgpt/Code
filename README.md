@@ -95,7 +95,7 @@ open "out/NoFilterGPT Code.app"
 | **Your computer**, with [Ollama](https://ollama.com) | Nothing: its models show up in the list | Free |
 | **Your own server** on your computer or network | Its address, in Settings. Anything that speaks the OpenAI chat format works | Free |
 | **NoFilterGPT cloud** | Sign in | Part of a NoFilterGPT subscription |
-| **Alternative Cloud**: models of other companies | Sign in | Paid from your NoFilterGPT balance |
+| **Alternative Cloud**: models of other companies | A NoFilterGPT subscription | Paid from your NoFilterGPT balance |
 
 The built-in engine uses your graphics card (NVIDIA, AMD or Intel through Vulkan, Apple silicon through Metal) and works without one too, only slower. A coding agent needs a model that can use tools; the app marks the ones that can.
 

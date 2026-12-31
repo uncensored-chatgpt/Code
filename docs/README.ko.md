@@ -85,7 +85,7 @@ open "out/NoFilterGPT Code.app"
 | **내 컴퓨터**, [Ollama](https://ollama.com) 사용 | 없음. 모델이 목록에 표시됩니다 | 무료 |
 | **내 서버** | 설정에 주소 입력. OpenAI 채팅 형식을 지원하면 됩니다 | 무료 |
 | **NoFilterGPT 클라우드** | 로그인 | NoFilterGPT 구독에 포함 |
-| **Alternative Cloud**: 다른 회사의 모델 | 로그인 | NoFilterGPT 잔액에서 결제 |
+| **Alternative Cloud**: 다른 회사의 모델 | NoFilterGPT 구독 | NoFilterGPT 잔액에서 결제 |
 
 <p align="center"><img src="images/models.png" width="640" alt="내 컴퓨터에 맞는 점수."><br><sub><b>내 컴퓨터에 맞는 점수.</b> 모델이 내 컴퓨터에 얼마나 잘 맞는지 10점 만점으로 보여 줍니다. 속도, 쓸 수 있는 크기, 코딩 도구, 최신 여부, 인기를 반영합니다.</sub></p>
 

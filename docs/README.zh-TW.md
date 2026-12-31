@@ -85,7 +85,7 @@ open "out/NoFilterGPT Code.app"
 | **你的電腦**，使用 [Ollama](https://ollama.com) | 什麼都不需要，模型會自動出現在清單中 | 免費 |
 | **你自己的伺服器** | 在設定中填寫位址；支援 OpenAI 對話格式即可 | 免費 |
 | **NoFilterGPT 雲端** | 登入 | 包含在 NoFilterGPT 訂閱中 |
-| **Alternative Cloud**：其他公司的模型 | 登入 | 從你的 NoFilterGPT 餘額中扣除 |
+| **Alternative Cloud**：其他公司的模型 | NoFilterGPT 訂閱 | 從你的 NoFilterGPT 餘額中扣除 |
 
 <p align="center"><img src="images/models.png" width="640" alt="為你的電腦評分。"><br><sub><b>為你的電腦評分。</b> 模型以 10 分制評分，表示它有多適合你的電腦：執行速度、能用多大的模型、程式開發工具、新舊和受歡迎程度。</sub></p>
 

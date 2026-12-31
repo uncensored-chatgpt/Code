@@ -85,7 +85,7 @@ open "out/NoFilterGPT Code.app"
 | **Votre ordinateur**, avec [Ollama](https://ollama.com) | Rien : ses modèles apparaissent dans la liste | Gratuit |
 | **Votre propre serveur** | Son adresse, dans les réglages. Tout ce qui parle le format de discussion d'OpenAI fonctionne | Gratuit |
 | **Cloud NoFilterGPT** | Se connecter | Inclus dans un abonnement NoFilterGPT |
-| **Alternative Cloud** : modèles d'autres entreprises | Se connecter | Payé avec votre solde NoFilterGPT |
+| **Alternative Cloud** : modèles d'autres entreprises | Un abonnement NoFilterGPT | Payé avec votre solde NoFilterGPT |
 
 <p align="center"><img src="images/models.png" width="640" alt="Une note pour votre ordinateur."><br><sub><b>Une note pour votre ordinateur.</b> Les modèles reçoivent une note sur 10 qui dit à quel point ils conviennent à votre ordinateur : vitesse, taille possible, outils de code, nouveauté et popularité.</sub></p>
 
