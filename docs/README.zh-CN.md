@@ -74,6 +74,8 @@ open "out/NoFilterGPT Code.app"
 | **小工具** | 用文字描述就能做出小工具，它们会变成应用里的按钮。 |
 | **需要时上网** | 搜索、阅读网页，并为它制作的网站寻找免费的图片和视频。 |
 
+<p align="center"><img src="images/browser.png" alt="自带浏览器。"><br><sub><b>自带浏览器。</b> 它会在对话旁边打开网站，点击、输入、阅读，你可以全程看着。</sub></p>
+
 <a id="models"></a>
 ## 模型
 
@@ -84,6 +86,8 @@ open "out/NoFilterGPT Code.app"
 | **你自己的服务器** | 在设置中填写地址；支持 OpenAI 对话格式即可 | 免费 |
 | **NoFilterGPT 云端** | 登录 | 包含在 NoFilterGPT 订阅中 |
 | **Alternative Cloud**：其他公司的模型 | 登录 | 从你的 NoFilterGPT 余额中扣除 |
+
+<p align="center"><img src="images/models.png" width="640" alt="为你的电脑打分。"><br><sub><b>为你的电脑打分。</b> 模型按 10 分制评分，表示它有多适合你的电脑：运行速度、能用多大的模型、编程工具、新旧和受欢迎程度。</sub></p>
 
 <a id="your-files-stay-yours"></a>
 ## 你的文件由你做主

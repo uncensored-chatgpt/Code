@@ -74,6 +74,8 @@ open "out/NoFilterGPT Code.app"
 | **Mini-herramientas** | Pequeñas herramientas que creas describiéndolas. Se convierten en botones en la aplicación. |
 | **La web, cuando la necesita** | Busca, lee páginas y encuentra imágenes y vídeos gratuitos para los sitios que crea. |
 
+<p align="center"><img src="images/browser.png" alt="Su propio navegador."><br><sub><b>Su propio navegador.</b> Abre sitios web junto al chat, hace clic, escribe y lee, mientras tú lo ves.</sub></p>
+
 <a id="models"></a>
 ## Modelos
 
@@ -84,6 +86,8 @@ open "out/NoFilterGPT Code.app"
 | **Tu propio servidor** | Su dirección, en los ajustes. Sirve todo lo que hable el formato de chat de OpenAI | Gratis |
 | **Nube de NoFilterGPT** | Iniciar sesión | Incluido en una suscripción a NoFilterGPT |
 | **Alternative Cloud**: modelos de otras empresas | Iniciar sesión | Se paga con tu saldo de NoFilterGPT |
+
+<p align="center"><img src="images/models.png" width="640" alt="Una nota para tu ordenador."><br><sub><b>Una nota para tu ordenador.</b> Los modelos reciben una nota sobre 10 que dice lo bien que encajan en tu ordenador: velocidad, tamaño posible, herramientas de código, novedad y popularidad.</sub></p>
 
 <a id="your-files-stay-yours"></a>
 ## Tus archivos siguen siendo tuyos

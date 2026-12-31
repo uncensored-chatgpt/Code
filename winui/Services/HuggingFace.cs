@@ -24,13 +24,20 @@ public sealed class HfModel
     public bool Vision { get; init; }
     // At least one model file is a single file with a size name: the kind this app downloads.
     public bool Downloadable { get; init; }
+    public int Likes { get; init; }
+    // What kind of model it is, such as "qwen3". The engine in this app only opens the kinds it knows; "" = not stated.
+    public string Kind { get; init; } = "";
+    public bool Opens => LocalEngine.Knows(Kind);
+    // Some big models only use a small part of themselves for each word ("35B-A3B" uses 3B): those stay usable outside the graphics card.
+    public double Active { get; init; }
+    public bool Uncensored { get; init; }
     // Estimated size of the usual (Q4_K_M) file.
     public long UsualSize => (long)(Params * 0.61);
     public Fit Fit => Params <= 0 ? Fit.TooBig : Hardware.Rate(UsualSize);
     // It has a chat format. Speech, video and embedding models do not, and cannot be used for chat or code.
     public bool Chat { get; init; }
-    // Shown only when it will work here: a chat model, known size, downloadable, and not too big.
-    public bool Works => Chat && Downloadable && Params > 0 && Fit != Fit.TooBig;
+    // Shown only when it will work here: a chat model, known size, downloadable, a kind the engine opens, and not too big.
+    public bool Works => Chat && Downloadable && Opens && Params > 0 && Fit != Fit.TooBig;
     public string ParamsText => Params >= 1_000_000_000 ? (Params / 1e9).ToString("0.#") + "B" : Params > 0 ? (Params / 1e6).ToString("0") + "M" : "";
     public override string ToString() => Id;
 }
@@ -45,7 +52,10 @@ public sealed class HfRepo
 
 public enum Fit { Fast, Slow, TooBig }
 
-public enum HfList { Popular, Uncensored, Coding }
+public enum HfList { Best, Popular, Uncensored, Coding }
+
+// One of the few models picked for this very computer, with the file of it to download.
+public sealed record HfPick(HfModel Model, HfFile File, double Rating);
 
 // What this PC can run. A model runs fast when it fits in the graphics card's own memory, slowly when it
 // only fits in normal memory, and not at all when it fits in neither.
@@ -196,7 +206,8 @@ public static partial class HuggingFace
 
     static HttpClient Client(TimeSpan timeout)
     {
-        var http = Offline.Client(timeout);
+        // The lists are long; packed they are a quarter of the size.
+        var http = Offline.Client(timeout, new HttpClientHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
         http.DefaultRequestHeaders.UserAgent.ParseAdd("NoFilterGPT-Code");
         return http;
     }
@@ -216,11 +227,11 @@ public static partial class HuggingFace
         return parts.SelectMany(p => p).DistinctBy(m => m.Id).ToList();
     }
 
-    static async Task<List<HfModel>> Query(string query, string sort, CancellationToken cancel)
+    internal static async Task<List<HfModel>> Query(string query, string sort, CancellationToken cancel, int most = 60)
     {
-        using var http = Client(TimeSpan.FromSeconds(30));
-        var url = Site + "/api/models?filter=gguf&sort=" + sort + "&direction=-1&limit=60"
-            + "&expand[]=gguf&expand[]=downloads&expand[]=siblings&expand[]=pipeline_tag&expand[]=createdAt&expand[]=trendingScore&search=" + Uri.EscapeDataString(query);
+        using var http = Client(TimeSpan.FromSeconds(60));
+        var url = Site + "/api/models?filter=gguf&sort=" + sort + "&direction=-1&limit=" + most
+            + "&expand[]=gguf&expand[]=downloads&expand[]=siblings&expand[]=pipeline_tag&expand[]=createdAt&expand[]=trendingScore&expand[]=likes&search=" + Uri.EscapeDataString(query);
         using var doc = JsonDocument.Parse(await http.GetStringAsync(url, cancel));
         var list = new List<HfModel>();
         if (doc.RootElement.ValueKind != JsonValueKind.Array)
@@ -232,6 +243,7 @@ public static partial class HuggingFace
                 continue;
             long weights = 0;
             var context = 0;
+            var kind = "";
             var tools = false;
             var chat = false;
             var toolsKnown = false;
@@ -239,18 +251,22 @@ public static partial class HuggingFace
             {
                 if (g.TryGetProperty("total", out var t) && t.TryGetInt64(out var tn)) weights = tn;
                 if (g.TryGetProperty("context_length", out var c) && c.TryGetInt32(out var cn)) context = cn;
+                if (g.TryGetProperty("architecture", out var ar) && ar.ValueKind == JsonValueKind.String) kind = ar.GetString() ?? "";
                 var template = g.TryGetProperty("chat_template", out var ct) && ct.ValueKind == JsonValueKind.String ? ct.GetString() ?? "" : "";
                 chat = toolsKnown = template.Length > 0;
                 tools = template.Contains("tools", StringComparison.OrdinalIgnoreCase);
             }
             // Hugging Face sometimes describes a small helper file instead of the model ("35M" for a 35B model).
             // When the name says a much bigger size, believe the name.
-            var named = NamedSize().Match(id[(id.IndexOf('/') + 1)..]);
+            var name = id[(id.IndexOf('/') + 1)..];
+            var named = NamedSize().Match(name);
+            var active = ActiveSize().Match(name);
             if (named.Success && double.TryParse(named.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, out var billions)
                 && billions * 1e9 > weights * 3.0)
             {
                 weights = (long)(billions * 1e9);
                 chat = true;
+                kind = "";      // it is the helper file's kind, not the model's
             }
             // Parts of picture, video and sound generators can carry a chat format too, but they are no use for chat or code.
             var task = m.TryGetProperty("pipeline_tag", out var pt) ? pt.GetString() ?? "" : "";
@@ -266,7 +282,7 @@ public static partial class HuggingFace
                         continue;
                     if (path.Contains("mmproj", StringComparison.OrdinalIgnoreCase))
                         vision = true;
-                    else if (!path.Contains('/') && !SplitPart().IsMatch(path) && Quant().IsMatch(Path.GetFileNameWithoutExtension(path)))
+                    else if (!path.Contains('/') && !SplitPart().IsMatch(path) && !Helper().IsMatch(path) && Quant().IsMatch(Path.GetFileNameWithoutExtension(path)))
                         downloadable = true;
                 }
             list.Add(new HfModel
@@ -280,11 +296,176 @@ public static partial class HuggingFace
                 ToolsKnown = toolsKnown,
                 Created = m.TryGetProperty("createdAt", out var cr) && cr.TryGetDateTime(out var when) ? when.ToUniversalTime() : DateTime.MinValue,
                 Trend = m.TryGetProperty("trendingScore", out var tr) && tr.TryGetDouble(out var trn) ? trn : 0,
+                Likes = m.TryGetProperty("likes", out var lk) && lk.TryGetInt32(out var lkn) ? lkn : 0,
+                Kind = kind,
+                Active = active.Success && double.TryParse(active.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, out var part) ? part : 0,
+                Uncensored = Uncensored().IsMatch(id),
                 Vision = vision,
                 Downloadable = downloadable,
             });
         }
         return list;
+    }
+
+    // ---------------------------------------------------------------- the best ones for this computer
+
+    internal enum Role { Best, Uncensored, Smarter }
+
+    // A few picks for this computer: the best one that is fast here, the best uncensored one, and a smarter but slower one.
+    // "Best" is worked out from Hugging Face's own numbers: bigger models answer better, as long as they still run well here;
+    // among those, the ones people like most, and newer before older.
+    // The last picks are kept, so they are there at once the next time: Hugging Face now and then takes half a minute to answer.
+    internal sealed record Kept(DateTime At, long Ram, long Vram, List<HfPick> Picks);
+    static string KeptFile => System.IO.Path.Combine(UiSettings.DirectoryPath, "best-models.json");
+
+    internal static Kept? ReadKept()
+    {
+        try
+        {
+            var kept = JsonSerializer.Deserialize<Kept>(File.ReadAllText(KeptFile));
+            // Another graphics card or more memory needs other models.
+            return kept is { Picks.Count: > 0 } && kept.Ram == Hardware.Ram && kept.Vram == Hardware.Vram && kept.Picks.All(p => p is { Model: not null, File: not null })
+                && DateTime.UtcNow - kept.At < TimeSpan.FromDays(30) ? kept : null;
+        }
+        catch (Exception) { return null; }
+    }
+
+    static void Keep(List<HfPick> picks)
+    {
+        try { File.WriteAllText(KeptFile, JsonSerializer.Serialize(new Kept(DateTime.UtcNow, Hardware.Ram, Hardware.Vram, picks))); }
+        catch (Exception) { }       // only costs time the next time
+    }
+
+    public static async Task<List<HfPick>> Best(CancellationToken cancel = default)
+    {
+        var kept = Offline.On ? null : ReadKept();
+        if (kept != null && DateTime.UtcNow - kept.At < TimeSpan.FromDays(1))
+            return kept.Picks;
+        var find = Find(cancel);
+        if (kept == null)
+            return await find;
+        // Older ones are looked up again, but nobody waits long for that: a late answer is kept for the next time.
+        if (await Task.WhenAny(find, Task.Delay(TimeSpan.FromSeconds(5), cancel)) == find && find.IsCompletedSuccessfully && find.Result.Count > 0)
+            return find.Result;
+        _ = find.ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        return kept.Picks;
+    }
+
+    static async Task<List<HfPick>> Find(CancellationToken cancel)
+    {
+        var small = Hardware.Rate(5L * 1_073_741_824) != Fit.Fast;      // the general lists are mostly models too big for this PC
+        var asks = new List<Task<List<HfModel>>> { Query("", "likes", cancel, 100), Query("", "downloads", cancel, 100), Query("uncensored", "likes", cancel), Query("heretic", "likes", cancel) };
+        if (small)
+            asks.Add(Query("4B", "downloads", cancel));
+        // On a slow connection one list may not come. The others are enough to pick from.
+        try { await Task.WhenAll(asks); }
+        catch (Exception) when (asks.Any(a => a.IsCompletedSuccessfully)) { }
+        var all = asks.Where(a => a.IsCompletedSuccessfully).SelectMany(a => a.Result).DistinctBy(m => m.Id).ToList();
+        var found = await Task.WhenAll(Enum.GetValues<Role>().Select(role => First(all, role, cancel)));
+        var picks = found.OfType<HfPick>().OrderByDescending(p => p.Rating).ToList();
+        if (picks.Count > 0 && asks.All(a => a.IsCompletedSuccessfully))
+            Keep(picks);
+        return picks;
+    }
+
+    // The best one for this role whose real files fit. The list only gives an estimate.
+    static async Task<HfPick?> First(List<HfModel> all, Role role, CancellationToken cancel)
+    {
+        foreach (var (model, _) in Rank(all, role, Hardware.Rate).Take(5))
+        {
+            HfRepo files;
+            try { files = await Files(model.Id, cancel); }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancel.IsCancellationRequested) { continue; }
+            if (FileFor(model, files.Files, role, Hardware.Rate) is { } file)
+                return new HfPick(model, file, Rating(model, file) ?? 0);
+        }
+        return null;
+    }
+
+    // How well a model suits this computer, out of 10. Null = it will not work here. `file` = the real file, when it is known.
+    public static double? Rating(HfModel m, HfFile? file = null) => Rating(m, file?.Size ?? m.UsualSize, Hardware.Rate, Hardware.FastUpTo);
+
+    // 10 is a new, very well liked model with coding tools, as big as still runs fast here. It is not a test of its answers.
+    internal static double? Rating(HfModel m, long size, Func<long, Fit> rate, long fastUpTo)
+    {
+        if (!m.Chat || !m.Downloadable || !m.Opens || m.Params <= 0 || rate(size) == Fit.TooBig)
+            return null;
+        // Without a graphics card, about 5B is as big as is still quick enough to work with.
+        var biggest = fastUpTo > 0 ? fastUpTo / 0.61 : 5_000_000_000;
+        var most = Math.Log2(biggest / 1e9) + 0.7 * Math.Log10(4000) + 0.2 * Math.Log10(5_000_000);
+        var points = 10 - 0.8 * Math.Max(0, most - Score(m, Large(m) && size < m.UsualSize * 0.85));
+        if (rate(size) != Fit.Fast)
+            points -= m.Params <= 5_000_000_000 ? 1 : Bearable(m) ? 1.5 : 4;
+        if (!m.Tools)
+            points -= m.ToolsKnown ? 2 : 1;
+        if (m.Context < 32768)
+            points -= 1;
+        if (NotForCode().IsMatch(m.Id))
+            points -= 2;
+        return Math.Round(Math.Clamp(points, 1, 10), 1);
+    }
+
+    // What the rating is made of, in a few words each. Good = it counts for the model.
+    public static List<(bool Good, string Text)> Reasons(HfModel m, HfFile? file = null) => Reasons(m, file?.Size ?? m.UsualSize, Hardware.Rate, Hardware.FastUpTo);
+
+    internal static List<(bool Good, string Text)> Reasons(HfModel m, long size, Func<long, Fit> rate, long fastUpTo)
+    {
+        var fast = rate(size) == Fit.Fast;
+        var biggest = fastUpTo > 0 ? fastUpTo / 0.61 : 5_000_000_000;
+        var months = (int)((DateTime.UtcNow - m.Created).TotalDays / 30.4);
+        var likes = m.Likes >= 1000 ? (m.Likes / 1000d).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "k" : m.Likes.ToString();
+        var list = new List<(bool, string)>
+        {
+            (fast, fast ? "fast here" : "slow here"),
+            m.Params >= biggest * 0.7 ? (true, fast ? "as big as runs fast here" : "big, so it can do more") : (false, "small for this computer"),
+            (m.Tools, m.Tools ? "coding tools" : m.ToolsKnown ? "no coding tools" : "coding tools not stated"),
+            (m.Likes >= 300, likes + " likes"),
+        };
+        if (m.Created > DateTime.MinValue)
+            list.Add((months <= 6, months < 1 ? "new this month" : months == 1 ? "1 month old" : months + " months old"));
+        if (m.Context < 32768)
+            list.Add((false, "short memory"));
+        if (NotForCode().IsMatch(m.Id))
+            list.Add((false, "not made for coding"));
+        return list;
+    }
+
+    static double Score(HfModel m, bool smaller) => Math.Log2(m.Params / 1e9) + 0.7 * Math.Log10(m.Likes + 1) + 0.2 * Math.Log10(m.Downloads + 1)
+        - 0.12 * Math.Max(0, (DateTime.UtcNow - m.Created).TotalDays / 30.4) - (smaller ? 0.4 : 0);
+
+    // Outside the graphics card only little models, and big ones that use a small part of themselves, are quick enough to work with.
+    static bool Bearable(HfModel m) => m.Active is > 0 and <= 4;
+
+    // Q4 is the usual size. A model of 20B and more is still better one step smaller than a little model is at full size.
+    const double Step = 0.45 / 0.61;
+    static bool Large(HfModel m) => m.Params >= 20_000_000_000;
+
+    // Best first. `rate` says how a file of some size runs on the computer the picks are for.
+    internal static List<(HfModel Model, double Score)> Rank(IEnumerable<HfModel> all, Role role, Func<long, Fit> rate)
+    {
+        var good = all.Where(m => m.Chat && m.Downloadable && m.Kind.Length > 0 && m.Opens && m.Tools && m.Context >= 32768 && m.Params > 0
+            && m.Likes >= 100 && !NotForCode().IsMatch(m.Id) && (role == Role.Uncensored) == m.Uncensored).ToList();
+        var fast = good.Where(m => rate(m.UsualSize) == Fit.Fast).Select(m => (m, Score(m, false)))
+            .Concat(good.Where(m => Large(m) && rate(m.UsualSize) != Fit.Fast && rate((long)(m.UsualSize * Step)) == Fit.Fast).Select(m => (m, Score(m, true)))).ToList();
+        // A big one that only just fits would leave no memory for anything else.
+        var slow = good.Where(m => rate(m.UsualSize) == Fit.Slow && (m.Params <= 5_000_000_000 || rate((long)(m.UsualSize * 1.15)) != Fit.TooBig));
+        var list = role == Role.Smarter
+            ? fast.Count == 0 ? [] : slow.Where(Bearable).Select(m => (m, Score(m, false))).Where(s => s.Item2 > fast.Max(f => f.Item2)).ToList()
+            : fast.Count > 0 ? fast : slow.Where(m => m.Params <= 5_000_000_000 || Bearable(m)).Select(m => (m, Score(m, false))).ToList();
+        return list.OrderByDescending(s => s.Item2).ToList();
+    }
+
+    // The file to take: the usual size when it runs as well as expected, else the nearest one that does. Null = none does after all.
+    internal static HfFile? FileFor(HfModel m, List<HfFile> files, Role role, Func<long, Fit> rate)
+    {
+        var smaller = Large(m) && rate((long)(m.UsualSize * Step)) == Fit.Fast;
+        var want = role != Role.Smarter && (smaller || rate(m.UsualSize) == Fit.Fast) ? Fit.Fast : Fit.Slow;
+        // Much smaller than the model should be: a helper file, not the model itself.
+        HfFile? Of(string bits) => files.Where(f => f.Size >= m.Params * 0.18 && f.Tag.TrimStart('I').StartsWith(bits, StringComparison.Ordinal) && rate(f.Size) == want)
+            .OrderBy(f => f.Tag is "Q4_K_M" or "Q5_K_M" or "Q6_K" ? 0 : 1).ThenByDescending(f => f.Size).FirstOrDefault();
+        // With room to spare, a small model may as well be sharper. The screen and other programs use the graphics card too, so not when it only just fits.
+        var sharper = want == Fit.Fast && !Large(m) ? new[] { Of("Q6"), Of("Q5") }.FirstOrDefault(f => f != null && rate((long)(f.Size * 1.2)) == Fit.Fast) : null;
+        return sharper ?? Of("Q4") ?? (smaller && want == Fit.Fast ? Of("Q3") : null);
     }
 
     // The model files in one repository, smallest first. Split files and image-projector files are left out:
@@ -310,7 +491,7 @@ public static partial class HuggingFace
             var file = new HfFile { Path = path, Size = size, Sha256 = sha, Tag = TagOf(path) };
             if (path.Contains("mmproj", StringComparison.OrdinalIgnoreCase))
                 projectors.Add(file);
-            else if (!path.Contains('/') && !SplitPart().IsMatch(path))
+            else if (!path.Contains('/') && !SplitPart().IsMatch(path) && !Helper().IsMatch(path))
                 list.Add(file);
         }
         // Helper files (draft heads, adapters) carry no size name such as Q4_K_M. Drop them when real sizes exist.
@@ -336,6 +517,21 @@ public static partial class HuggingFace
 
     [GeneratedRegex(@"(?i)(?<![a-z0-9.])(\d+(?:\.\d+)?)b(?![a-z0-9])")]
     private static partial Regex NamedSize();
+
+    // "35B-A3B": 3B of the 35B are used for each word.
+    [GeneratedRegex(@"(?i)(?<![a-z0-9])a(\d+(?:\.\d+)?)b(?![a-z0-9])")]
+    private static partial Regex ActiveSize();
+
+    [GeneratedRegex(@"(?i)ablit|uncens|heretic|unfiltered")]
+    private static partial Regex Uncensored();
+
+    // Small files that speed a model up. They carry a size name too, but are not the model.
+    [GeneratedRegex(@"(?i)^(mtp|dflash|draft|eagle)[-_.]")]
+    private static partial Regex Helper();
+
+    // Good at something else: doctors' questions, role play, translating, 3D.
+    [GeneratedRegex(@"(?i)medgemma|medical|(?<![a-z])(med|rp|roleplay|persona|translate|translation|3d|math|cyber)(?![a-z])")]
+    private static partial Regex NotForCode();
 
     [GeneratedRegex(@"(?i)(?<![a-z])(image|flux|te|tts|asr|whisper|wan|video|diffusion|sdxl|embedding|embed|reranker|rerank|ocr)(?![a-z])")]
     private static partial Regex NotChat();

@@ -75,6 +75,7 @@ def settings(t, n):
 
 def engine(t, n):
     t = swap(t, 'Path.Combine(AppContext.BaseDirectory, "engine", "llama-server.exe")', 'Path.Combine(Mac.Resources, "engine", "llama-server")', n)
+    t = swap(t, '"llama.dll"', '"libllama.dylib"', n)
     t = swap(t, "            var p = new Process { StartInfo = psi };", "            var p = new Process { StartInfo = Mac.Fence(psi) };", n)
     t = swap(t, "            EndWithApp(p);\n", "", n)
     t = swap(t, "                p.Kill(entireProcessTree: true);\n                p.WaitForExit(3000);", "                Mac.EndGroup(p.Id);\n                p.WaitForExit(3000);", n)

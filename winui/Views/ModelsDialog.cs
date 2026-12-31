@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using Microsoft.UI;
 using Microsoft.UI.Text;
@@ -140,8 +141,8 @@ public static class ModelsDialog
 
     static Border FitBadge(Fit fit) => fit switch
     {
-        Fit.Fast => Badge("Fast on this PC", Green),
-        Fit.Slow => Badge("Slow on this PC", Amber),
+        Fit.Fast => Badge("Fast", Green),
+        Fit.Slow => Badge("Slow", Amber),
         _ => Badge("Too big", Red),
     };
 
@@ -192,12 +193,15 @@ public static class ModelsDialog
         Grid.SetColumn(searchButton, 1);
         searchRow.Children.Add(searchButton);
 
-        var list = HfList.Popular;
+        var list = HfList.Best;
+        var picks = new List<HfPick>();
         var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var popularTab = new Button { Content = "Popular", Style = ButtonStyle("PrimaryButton") };
+        var bestTab = new Button { Content = "Best for this PC", Style = ButtonStyle("PrimaryButton") };
+        var popularTab = new Button { Content = "Popular", Style = ButtonStyle("QuietButton") };
         var uncensoredTab = new Button { Content = "Uncensored", Style = ButtonStyle("QuietButton") };
         var codingTab = new Button { Content = "Coding", Style = ButtonStyle("QuietButton") };
         ToolTipService.SetToolTip(uncensoredTab, "Abliterated, uncensored and heretic models: the newest popular ones");
+        tabs.Children.Add(bestTab);
         tabs.Children.Add(popularTab);
         tabs.Children.Add(uncensoredTab);
         tabs.Children.Add(codingTab);
@@ -206,7 +210,7 @@ public static class ModelsDialog
         var fastOnly = Filter("Fast only");
         var visionOnly = Filter("Sees images");
         var toolsOnly = Filter("Has coding tools");
-        var showAll = Filter("Show ones that will not work");
+        var showAll = Filter("Show ones that won't work");
         var filters = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18 };
         filters.Children.Add(fastOnly);
         filters.Children.Add(visionOnly);
@@ -215,6 +219,9 @@ public static class ModelsDialog
 
         var count = new TextBlock { Foreground = Res("MutedBrush"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap };
         var results = new ListView { Height = 210, SelectionMode = ListViewSelectionMode.Single };
+
+        var legend = new TextBlock { Foreground = Res("SoftBrush"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap,
+            Text = "The score says how well a model fits this PC. 10 = fast, as big as fits, coding tools, new, well liked." };
 
         // ----- the chosen model
         var chosenName = new TextBlock { FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -233,7 +240,9 @@ public static class ModelsDialog
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, Visibility = Visibility.Collapsed };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Res("SoftBrush"), FontSize = 12.5 };
         var chosen = new StackPanel { Spacing = 8 };
+        var why = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12.5, Foreground = Res("SoftBrush") };
         chosen.Children.Add(chosenName);
+        chosen.Children.Add(why);
         chosen.Children.Add(pickRow);
         chosen.Children.Add(bar);
         chosen.Children.Add(status);
@@ -255,7 +264,7 @@ public static class ModelsDialog
         Grid.SetColumn(remove, 2);
         installedRow.Children.Add(remove);
 
-        var panel = new StackPanel { Spacing = 10, Width = 700 };
+        var panel = new StackPanel { Spacing = 10, Width = Math.Clamp(root.Size.Width - 110, 380, 700) };      // narrower in a small window, so nothing is cut off
         panel.Children.Add(pc);
         panel.Children.Add(limits);
         panel.Children.Add(new TextBlock { Text = "Already on this PC: pick one and press Use", Foreground = Res("SoftBrush"), FontWeight = FontWeights.SemiBold });
@@ -264,7 +273,9 @@ public static class ModelsDialog
         panel.Children.Add(tabs);
         panel.Children.Add(searchRow);
         panel.Children.Add(filters);
+        panel.Children.Add(legend);
         panel.Children.Add(count);
+        count.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => count.Visibility = count.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed);
         panel.Children.Add(results);
         panel.Children.Add(chosenCard);
         panel.Children.Add(message);
@@ -275,53 +286,98 @@ public static class ModelsDialog
                 && (disk <= 0 || files[versions.SelectedIndex].Size <= disk);
         }
 
-        UIElement Row(HfModel m)
+        UIElement Row(HfModel m, HfPick? pick = null)
         {
             var slash = m.Id.IndexOf('/');
             var title = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
             title.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = slash > 0 ? m.Id[(slash + 1)..] : m.Id, FontWeight = FontWeights.SemiBold });
             if (slash > 0)
                 title.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = "   by " + m.Id[..slash], Foreground = Res("MutedBrush"), FontSize = 12 });
+            if (m.IsNew)
+                title.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = "   New", Foreground = new SolidColorBrush(Pink), FontSize = 12, FontWeight = FontWeights.SemiBold });
             var badges = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            foreach (var b in Badges(m))
+            foreach (var b in Badges(m, pick?.File))
                 badges.Children.Add(b);
             var left = new StackPanel { Spacing = 5 };
             left.Children.Add(title);
             left.Children.Add(badges);
             var downloads = new TextBlock { Text = "↓ " + Count(m.Downloads) + (m.Created > DateTime.MinValue ? "\n" + Age(m.Created) : ""), TextAlignment = TextAlignment.Right, Foreground = Res("MutedBrush"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
-            var grid = new Grid { ColumnSpacing = 10, Padding = new Thickness(0, 7, 0, 7) };
+            var grid = new Grid { ColumnSpacing = 14, Padding = new Thickness(0, 7, 0, 7) };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.Children.Add(RatingBox(Rated(m, pick)));
+            Grid.SetColumn(left, 1);
             grid.Children.Add(left);
-            Grid.SetColumn(downloads, 1);
+            Grid.SetColumn(downloads, 2);
             grid.Children.Add(downloads);
             return grid;
         }
 
-        List<Border> Badges(HfModel m)
+        double? Rated(HfModel m, HfPick? pick) => pick?.Rating ?? HuggingFace.Rating(m);
+        string Said(double? rating) => rating is { } r ? "Fits this PC: " + r.ToString("0.0", CultureInfo.InvariantCulture) + " out of 10" : "Will not work on this PC";
+
+        // The rating for this PC, the first thing seen in every row.
+        Border RatingBox(double? rating)
+        {
+            var color = rating switch { null => Gray, >= 8 => Green, >= 6 => Amber, _ => Gray };
+            var text = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(color) };
+            text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = rating is { } r ? r.ToString("0.0", CultureInfo.InvariantCulture) : "–", FontSize = 19, FontWeight = FontWeights.Bold });
+            if (rating != null)
+                text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = "/10", FontSize = 11 });
+            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { text,
+                new TextBlock { Text = rating == null ? "won't work" : "fits this PC", FontSize = 10.5, HorizontalAlignment = HorizontalAlignment.Center, Foreground = Res("SoftBrush"), Margin = new Thickness(0, -2, 0, 0) } } };
+            var box = new Border { Child = stack, Width = 78, Height = 50, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1.5), VerticalAlignment = VerticalAlignment.Center,
+                BorderBrush = new SolidColorBrush(color), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(30, color.R, color.G, color.B)) };
+            ToolTipService.SetToolTip(box, Said(rating) + (rating == null ? "" : ".\nCounts how fast it runs here, how big it is, coding tools, how many people like it and how new it is. It is not a test of its answers. Click the model to see why."));
+            return box;
+        }
+
+        List<Border> Badges(HfModel m, HfFile? file = null)
         {
             var made = new List<Border>();
-            if (m.IsNew)
-                made.Add(Badge("New", Pink));
             if (m.Params <= 0)
                 made.Add(Badge("Size unknown", Red));
-            else
-                made.Add(FitBadge(m.Fit));
+            else if (m.Opens)
+                made.Add(FitBadge(file != null ? Hardware.Rate(file.Size) : m.Fit));
             if (!m.Chat)
                 made.Add(Badge("Not a chat model", Red));
+            if (!m.Opens)
+                made.Add(Badge("Too new for this app", Red));
             if (!m.Downloadable)
                 made.Add(Badge("Cannot be downloaded here", Red));
+            if (m.Uncensored)
+                made.Add(Badge("Uncensored", Pink));
             made.Add(m.Vision ? Badge("Sees images", Blue) : Badge("Text only", Gray));
             made.Add(m.Tools ? Badge("Coding tools", Purple) : m.ToolsKnown ? Badge("No coding tools", Gray) : Badge("Coding tools: not stated", Gray));
             if (m.Params > 0)
-                made.Add(Badge(m.ParamsText + " · about " + HuggingFace.Gb(m.UsualSize), Gray));
+                made.Add(Badge(m.ParamsText + (file != null ? " · " + HuggingFace.Gb(file.Size) : " · ~" + HuggingFace.Gb(m.UsualSize)), Gray));
             if (m.Context > 0)
                 made.Add(Badge(Count(m.Context) + " context", Gray));
             return made;
         }
 
+        void PaintPicks()
+        {
+            results.Items.Clear();
+            foreach (var p in picks)
+            {
+                var item = new ListViewItem { Content = Row(p.Model, p), Tag = p, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+                AutomationProperties.SetName(item, Said(p.Rating) + ": " + p.Model.Id + " | " + string.Join(", ", Badges(p.Model, p.File).Select(b => ((TextBlock)b.Child).Text)));
+                results.Items.Add(item);
+            }
+            count.Text = "";
+            if (picks.Count > 0)
+                results.SelectedIndex = 0;      // ready to download
+        }
+
         void PaintResults()
         {
+            if (list == HfList.Best)
+            {
+                PaintPicks();
+                return;
+            }
             results.Items.Clear();
             var shown = 0;
             var hidden = 0;
@@ -333,7 +389,7 @@ public static class ModelsDialog
                 if (visionOnly.IsChecked == true && !m.Vision) continue;
                 if (toolsOnly.IsChecked == true && !m.Tools) continue;
                 var item = new ListViewItem { Content = Row(m), Tag = m, HorizontalContentAlignment = HorizontalAlignment.Stretch };
-                AutomationProperties.SetName(item, m.Id + " | " + string.Join(", ", Badges(m).Select(b => ((TextBlock)b.Child).Text)));
+                AutomationProperties.SetName(item, m.Id + " | " + Said(Rated(m, null)) + ", " + string.Join(", ", Badges(m).Select(b => ((TextBlock)b.Child).Text)));
                 results.Items.Add(item);
                 shown++;
             }
@@ -348,20 +404,37 @@ public static class ModelsDialog
         {
             var turn = ++searchTurn;
             searchButton.IsEnabled = false;
-            message.Text = "Searching…";
+            // Above the list, where it is seen in a small window too.
+            count.Text = list == HfList.Best ? "Looking for the best ones for this PC…" : "Searching…";
+            message.Text = "";
+            results.Items.Clear();
             chosenCard.Visibility = Visibility.Collapsed;
             try
             {
-                var got = await HuggingFace.Search(search.Text, list);
-                if (turn != searchTurn)
-                    return;
-                found = got;
-                PaintResults();
-                message.Text = found.Count == 0 ? "Nothing found. Try fewer or other words." : "";
+                if (list == HfList.Best)
+                {
+                    var best = await HuggingFace.Best();
+                    if (turn != searchTurn)
+                        return;
+                    picks = best;
+                    message.Text = picks.Count == 0 ? "None of the best-liked models runs well on this PC. \"Popular\" shows all that work." : "";
+                    PaintResults();
+                }
+                else
+                {
+                    var got = await HuggingFace.Search(search.Text, list);
+                    if (turn != searchTurn)
+                        return;
+                    found = got;
+                    PaintResults();
+                    message.Text = found.Count == 0 ? "Nothing found. Try fewer or other words." : "";
+                }
             }
             catch (Exception ex)
             {
-                message.Text = "Could not search Hugging Face: " + ex.Message;
+                if (turn != searchTurn)
+                    return;
+                count.Text = ex is TaskCanceledException ? "Hugging Face took too long to answer. Try again in a moment." : "Could not search Hugging Face: " + ex.Message;
             }
             searchButton.IsEnabled = true;
         }
@@ -369,22 +442,28 @@ public static class ModelsDialog
         async Task Choose(HfList which)
         {
             list = which;
+            filters.Visibility = which == HfList.Best ? Visibility.Collapsed : Visibility.Visible;
+            results.Height = which == HfList.Best ? 290 : 210;
+            bestTab.Style = ButtonStyle(which == HfList.Best ? "PrimaryButton" : "QuietButton");
             popularTab.Style = ButtonStyle(which == HfList.Popular ? "PrimaryButton" : "QuietButton");
             uncensoredTab.Style = ButtonStyle(which == HfList.Uncensored ? "PrimaryButton" : "QuietButton");
             codingTab.Style = ButtonStyle(which == HfList.Coding ? "PrimaryButton" : "QuietButton");
             await RunSearch();
         }
+        bestTab.Click += async (_, _) => await Choose(HfList.Best);
         popularTab.Click += async (_, _) => await Choose(HfList.Popular);
         uncensoredTab.Click += async (_, _) => await Choose(HfList.Uncensored);
         codingTab.Click += async (_, _) => await Choose(HfList.Coding);
 
-        searchButton.Click += async (_, _) => await RunSearch();
+        // Words to search for are looked up among all models, not among the few picks.
+        Task Find() => list == HfList.Best ? Choose(HfList.Popular) : RunSearch();
+        searchButton.Click += async (_, _) => await Find();
         search.KeyDown += async (_, e) =>
         {
             if (e.Key == Windows.System.VirtualKey.Enter)
             {
                 e.Handled = true;
-                await RunSearch();
+                await Find();
             }
         };
         foreach (var box in new[] { fastOnly, visionOnly, toolsOnly, showAll })
@@ -395,12 +474,24 @@ public static class ModelsDialog
 
         results.SelectionChanged += async (_, _) =>
         {
-            if ((results.SelectedItem as ListViewItem)?.Tag is not HfModel model)
+            var pick = (results.SelectedItem as ListViewItem)?.Tag as HfPick;
+            if ((pick?.Model ?? (results.SelectedItem as ListViewItem)?.Tag as HfModel) is not { } model)
                 return;
             repo = model.Id;
             versions.Items.Clear();
             files.Clear();
             chosenName.Text = model.Id;
+            why.Inlines.Clear();
+            if (Rated(model, pick) is { } rating)
+            {
+                why.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = "Why " + rating.ToString("0.0", CultureInfo.InvariantCulture) + ":", FontWeight = FontWeights.SemiBold });
+                foreach (var (good, text) in HuggingFace.Reasons(model, pick?.File))
+                {
+                    why.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = good ? "   ✓ " : "   – ", FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(good ? Green : Amber) });
+                    why.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = text });
+                }
+            }
+            why.Visibility = why.Inlines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             chosenCard.Visibility = Visibility.Visible;
             bar.Visibility = Visibility.Collapsed;
             status.Text = "Reading the sizes…";
@@ -421,6 +512,8 @@ public static class ModelsDialog
                     var bestFast = files.FindLastIndex(f => Hardware.Rate(f.Size) == Fit.Fast && f.Tag.StartsWith("Q4", StringComparison.Ordinal));
                     if (bestFast >= 0) usual = bestFast;
                 }
+                if (pick != null && files.FindIndex(f => f.Path == pick.File.Path) is >= 0 and var picked)
+                    usual = picked;
                 for (var i = 0; i < files.Count; i++)
                     versions.Items.Add(files[i].Tag + "   ·   " + HuggingFace.Gb(files[i].Size) + "   ·   " + Hardware.Word(Hardware.Rate(files[i].Size))
                         + (i == usual ? "   ·   recommended" : ""));
@@ -592,7 +685,7 @@ public static class ModelsDialog
         dialog.Opened += async (_, _) =>
         {
             await LoadInstalled();
-            await RunSearch();   // empty search: the most downloaded models that this PC can run
+            await Choose(HfList.Best);
         };
         await dialog.ShowAsync();
         pull?.Cancel();

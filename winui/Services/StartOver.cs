@@ -11,7 +11,7 @@ public static class StartOver
     static string Asked => At("start-over");
     static string At(string name) => Path.Combine(UiSettings.DirectoryPath, name);
 
-    static readonly string[] Files = ["account.dat", "credit.json", "config.json", "config.json.bak", ".env", "proxies.json", "draft.json"];
+    static readonly string[] Files = ["account.dat", "credit.json", "config.json", "config.json.bak", ".env", "proxies.json", "draft.json", "best-models.json"];
     static readonly string[] Folders = ["browser", "tools-web", "shared-web", "shared-tools"];
     static readonly string[] ChatFiles = ["chat-titles.json", "hidden-chats.json"];
     static readonly string[] ChatFolders = ["sessions", "checkpoints"];

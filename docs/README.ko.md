@@ -74,6 +74,8 @@ open "out/NoFilterGPT Code.app"
 | **미니 도구** | 설명만 하면 작은 도구가 만들어지고, 앱 안의 버튼이 됩니다. |
 | **필요할 때는 웹도** | 검색하고, 페이지를 읽고, 만드는 사이트에 쓸 무료 사진과 동영상을 찾습니다. |
 
+<p align="center"><img src="images/browser.png" alt="전용 브라우저."><br><sub><b>전용 브라우저.</b> 채팅 옆에서 웹사이트를 열고, 클릭하고, 입력하고, 읽습니다. 그 과정을 지켜볼 수 있습니다.</sub></p>
+
 <a id="models"></a>
 ## 모델
 
@@ -84,6 +86,8 @@ open "out/NoFilterGPT Code.app"
 | **내 서버** | 설정에 주소 입력. OpenAI 채팅 형식을 지원하면 됩니다 | 무료 |
 | **NoFilterGPT 클라우드** | 로그인 | NoFilterGPT 구독에 포함 |
 | **Alternative Cloud**: 다른 회사의 모델 | 로그인 | NoFilterGPT 잔액에서 결제 |
+
+<p align="center"><img src="images/models.png" width="640" alt="내 컴퓨터에 맞는 점수."><br><sub><b>내 컴퓨터에 맞는 점수.</b> 모델이 내 컴퓨터에 얼마나 잘 맞는지 10점 만점으로 보여 줍니다. 속도, 쓸 수 있는 크기, 코딩 도구, 최신 여부, 인기를 반영합니다.</sub></p>
 
 <a id="your-files-stay-yours"></a>
 ## 파일은 당신의 것

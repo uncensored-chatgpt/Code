@@ -72,16 +72,16 @@ open "out/NoFilterGPT Code.app"
 | **Git without the terminal** | See what changed, save versions, switch branches and look back at the history. |
 | **Offline mode** | One switch, and only models and tools on this computer (or your own network) are used. |
 | **Mini-tools** | Small tools you make by describing them. They become buttons in the app, and you can let the agent use them too. |
+| **Its own browser** | Opens websites beside the chat, clicks, types and reads. You can watch it work. |
 | **The web, when it needs it** | Searches, reads pages, and finds free pictures and videos for the sites it builds. |
 
 <div align="center">
 <table>
 <tr>
-<td width="50%"><img src="docs/images/models.png" alt="The window for finding and downloading models"><br><sub><b>Free models for your PC.</b> Search Hugging Face and see what runs well on your computer before you download it.</sub></td>
-<td width="50%"><img src="docs/images/ask-first.png" alt="The app asks before a command that deletes files"><br><sub><b>Asks first.</b> Commands that can't be undone wait for your OK.</sub></td>
+<td colspan="2"><img src="docs/images/browser.png" alt="The agent reads a Wikipedia page in its own browser and answers a question about it"><br><sub><b>Its own browser.</b> It opens websites beside the chat, clicks, types and reads, while you watch.</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/images/offline.png" alt="The app in offline mode"><br><sub><b>Offline mode.</b> Only models and tools on your computer or your own network.</sub></td>
+<td width="50%"><img src="docs/images/ask-first.png" alt="The app asks before a command that deletes files"><br><sub><b>Asks first.</b> Commands that can't be undone wait for your OK.</sub></td>
 <td width="50%"><img src="docs/images/mini-tools.png" alt="The mini-tools page"><br><sub><b>Mini-tools.</b> Describe a tool, and it becomes a button.</sub></td>
 </tr>
 </table>
@@ -98,6 +98,10 @@ open "out/NoFilterGPT Code.app"
 | **Alternative Cloud**: models of other companies | Sign in | Paid from your NoFilterGPT balance |
 
 The built-in engine uses your graphics card (NVIDIA, AMD or Intel through Vulkan, Apple silicon through Metal) and works without one too, only slower. A coding agent needs a model that can use tools; the app marks the ones that can.
+
+**Which one should I download?** The app looks at your memory and graphics card and gives models a score out of 10. It says how well a model fits *your* computer: how fast it runs, how big it can be, whether it has coding tools, how new it is and how many people like it. **Best for this PC** shows the top picks, and each one tells you why.
+
+<p align="center"><img src="docs/images/models.png" width="640" alt="The best free models for this PC, each with a score out of 10 and the reasons for it"></p>
 
 ## Your files stay yours
 
@@ -117,7 +121,7 @@ There is no analytics or tracking code in this app. With a local model and offli
 | To | When |
 |---|---|
 | `api.nofiltergpt.com` | You are signed in, or you send feedback: cloud models, voice typing, NoFilterGPT's own mini-tools |
-| `huggingface.co` | You search for models or download one |
+| `huggingface.co` | You open the free models window, search there, or download a model |
 | DuckDuckGo, Bing | The agent searches the web |
 | Openverse, Wikimedia Commons, Mixkit | The agent looks for free pictures or videos |
 | Public proxy lists, `ipify`, `ip-api`, Cloudflare | While the app is open. It keeps some working public proxies ready for websites that refuse your address. The agent only uses them if you let it, and offline mode stops this |
@@ -125,6 +129,8 @@ There is no analytics or tracking code in this app. With a local model and offli
 | Any page | You or the agent open it |
 
 Chats and settings are kept in `%LOCALAPPDATA%\NoFilterGPT Code` on Windows and `~/Library/Application Support/NoFilterGPT Code` on the Mac.
+
+<p align="center"><img src="docs/images/offline.png" width="640" alt="The app in offline mode"><br><sub><b>Offline mode.</b> Only models and tools on your computer or your own network.</sub></p>
 
 ## How it works
 
@@ -157,7 +163,7 @@ The app is, and so is every model you run on your own computer. NoFilterGPT's cl
 <details>
 <summary><b>Do I need a strong PC?</b></summary>
 
-For cloud models, no. For local ones, the model list tells you what your PC can run before you download anything. More graphics memory means a better and faster model.
+For cloud models, no. For local ones, the app scores how well a model fits your PC before you download anything. More graphics memory means a better and faster model.
 </details>
 
 <details>

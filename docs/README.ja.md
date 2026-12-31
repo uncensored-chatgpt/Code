@@ -74,6 +74,8 @@ open "out/NoFilterGPT Code.app"
 | **ミニツール** | 説明するだけで小さなツールを作れます。アプリのボタンとして使えます。 |
 | **必要なときはウェブも** | 検索し、ページを読み、作っているサイト用の無料の画像や動画を探します。 |
 
+<p align="center"><img src="images/browser.png" alt="専用ブラウザー。"><br><sub><b>専用ブラウザー。</b> チャットの横でウェブサイトを開き、クリックし、入力し、読みます。その様子はすべて見られます。</sub></p>
+
 <a id="models"></a>
 ## モデル
 
@@ -84,6 +86,8 @@ open "out/NoFilterGPT Code.app"
 | **自分のサーバー** | 設定でアドレスを入力。OpenAI のチャット形式に対応していれば使えます | 無料 |
 | **NoFilterGPT クラウド** | サインイン | NoFilterGPT のサブスクリプションに含まれます |
 | **Alternative Cloud**：他社のモデル | サインイン | NoFilterGPT の残高から支払い |
+
+<p align="center"><img src="images/models.png" width="640" alt="あなたのパソコンとの相性スコア。"><br><sub><b>あなたのパソコンとの相性スコア。</b> モデルがあなたのパソコンにどれだけ合うかを 10 点満点で示します。速さ、使えるサイズ、コーディングツール、新しさ、人気をもとにしています。</sub></p>
 
 <a id="your-files-stay-yours"></a>
 ## ファイルはあなたのもの

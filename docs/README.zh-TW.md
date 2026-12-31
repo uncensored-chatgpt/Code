@@ -74,6 +74,8 @@ open "out/NoFilterGPT Code.app"
 | **小工具** | 用文字描述就能做出小工具，它們會變成應用程式裡的按鈕。 |
 | **需要時上網** | 搜尋、閱讀網頁，並為它製作的網站尋找免費的圖片和影片。 |
 
+<p align="center"><img src="images/browser.png" alt="自帶瀏覽器。"><br><sub><b>自帶瀏覽器。</b> 它會在對話旁邊打開網站，點擊、輸入、閱讀，你可以全程看著。</sub></p>
+
 <a id="models"></a>
 ## 模型
 
@@ -84,6 +86,8 @@ open "out/NoFilterGPT Code.app"
 | **你自己的伺服器** | 在設定中填寫位址；支援 OpenAI 對話格式即可 | 免費 |
 | **NoFilterGPT 雲端** | 登入 | 包含在 NoFilterGPT 訂閱中 |
 | **Alternative Cloud**：其他公司的模型 | 登入 | 從你的 NoFilterGPT 餘額中扣除 |
+
+<p align="center"><img src="images/models.png" width="640" alt="為你的電腦評分。"><br><sub><b>為你的電腦評分。</b> 模型以 10 分制評分，表示它有多適合你的電腦：執行速度、能用多大的模型、程式開發工具、新舊和受歡迎程度。</sub></p>
 
 <a id="your-files-stay-yours"></a>
 ## 你的檔案由你作主

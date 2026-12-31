@@ -54,6 +54,13 @@ if (filter == "rewind")
 if (filter == "read_first")
     return await ReadFirstTests.Run(work);
 
+// Which models the app picks for which computer. The kinds of models come from the engine that ships with the app.
+if (filter is "best_models" or "best_live")
+{
+    Environment.SetEnvironmentVariable("NOFILTERGPT_ENGINE", Path.Combine(FindRoot(), "third_party", "engine", "llama-server.exe"));
+    return filter == "best_live" ? await BestModelsTests.Live() : BestModelsTests.Run();
+}
+
 // run-tests.ps1 window : pictures of desktop programs, good and broken ones (no model involved).
 if (filter == "window")
 {

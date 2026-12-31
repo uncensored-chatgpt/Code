@@ -168,6 +168,18 @@ public static class LocalEngine
         ? custom
         : Path.Combine(AppContext.BaseDirectory, "engine", "llama-server.exe");
 
+    // The kinds of models the engine can open are written in its library as plain words. A new engine brings a new list by itself.
+    static readonly Lazy<byte[]> Library = new(() =>
+    {
+        try { return File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(EnginePath) ?? "", "llama.dll")); }
+        catch (Exception) { return []; }
+    });
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Kinds = new();
+
+    // Can the engine open this kind of model? Yes when nobody can say.
+    public static bool Knows(string kind) => kind.Length == 0 || Library.Value.Length == 0
+        || Kinds.GetOrAdd(kind, k => Library.Value.AsSpan().IndexOf(System.Text.Encoding.ASCII.GetBytes(k + "\0")) >= 0);
+
     // Chats that are working with the loaded model right now. While there are any it must not be swapped or unloaded.
     static int _users;
     public static bool InUse => Volatile.Read(ref _users) > 0;
