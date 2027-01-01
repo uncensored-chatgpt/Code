@@ -114,6 +114,7 @@ public sealed partial class MainWindow : Window
         catch (Exception) { }
         await _agent.OnReady();
         Updater.Start();
+        OpenCount.Start();
         _ = Account.Refresh();
         _tools.Load();
         _chat.Start(Settings);

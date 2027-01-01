@@ -486,7 +486,12 @@ public sealed class LocalAgent
         {
             if (maxSteps <= 0)
                 maxSteps = int.MaxValue;
-            await Task.Run(() => Loop(session, ep, text, images, maxSteps, autoApprove, emit, approve, takeQueued, cancel), cancel).ConfigureAwait(false);
+            Task Seen(SseEvent said)
+            {
+                OpenCount.Worked();
+                return emit(said);
+            }
+            await Task.Run(() => Loop(session, ep, text, images, maxSteps, autoApprove, Seen, approve, takeQueued, cancel), cancel).ConfigureAwait(false);
         }
         finally
         {

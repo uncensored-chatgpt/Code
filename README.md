@@ -130,11 +130,17 @@ This is a safety net, not a cage: commands run with your own rights, and undo co
 
 ## What it connects to
 
-There is no analytics or tracking code in this app. With a local model and offline mode on, your chats and files stay on your computer. Otherwise it talks to:
+The downloaded app tells our server that it's open, so we know how many people use it and can run enough servers. That signal has four things in it: a random number that changes every day, Windows or Mac, the app's version, and whether the agent did something in the last five minutes. It never says what you're working on: no code, chats, files or names. It isn't linked to your account. Offline mode turns it off, and copies you build yourself don't send it. All of it is in [`OpenCount.cs`](winui/Services/OpenCount.cs). There is no other analytics or tracking code in this app.
+
+We don't keep your code, your chats, your files or anything you make with the app. If you use our online models and tools, what you send goes through our servers to get you an answer, and we don't keep it. When you are signed in and use our cloud models, we record which model you used, when, how many tokens, and what it cost, so we can run your limits and payments and answer payment disputes. We never record what you wrote or got back, and we delete those numbers after 18 months. For our online tools we record that you used them, not what you made, for your limits, payments and security.
+
+What you choose to share, such as a mini-tool, a message in the community chat or feedback, is kept so we can show it or answer it.
+
+With a local model and offline mode on, your chats and files stay on your computer. Otherwise it talks to:
 
 | To | When |
 |---|---|
-| `api.nofiltergpt.com` | You are signed in, or you send feedback: cloud models, voice typing, NoFilterGPT's own mini-tools |
+| `api.nofiltergpt.com` | You are signed in, or you send feedback: cloud models, voice typing, NoFilterGPT's own mini-tools. And the signal above, while the downloaded app is open |
 | `huggingface.co` | You open the free models window, search there, or download a model |
 | DuckDuckGo, Bing | The agent searches the web |
 | Openverse, Wikimedia Commons, Mixkit | The agent looks for free pictures or videos |

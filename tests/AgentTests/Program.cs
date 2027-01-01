@@ -50,6 +50,10 @@ if (filter == "rewind")
     return ok ? 0 : 1;
 }
 
+// run-tests.ps1 open_count : what the app tells our server about being open (no model involved).
+if (filter == "open_count")
+    return await OpenCountTests.Run();
+
 // run-tests.ps1 read_first : an existing file is read before it is replaced (no model involved).
 if (filter == "read_first")
     return await ReadFirstTests.Run(work);
