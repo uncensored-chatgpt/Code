@@ -223,6 +223,8 @@ public static class Account
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, Api + "/me");
+            // The version, and Windows or Mac: kept with the account. README "What it connects to" and the privacy page say so.
+            req.Headers.UserAgent.ParseAdd($"NoFilterGPT-Code/{Updater.CurrentVersion} ({(OperatingSystem.IsMacOS() ? "mac" : "windows")})");
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", before.Key);
             using var res = await Http.SendAsync(req, cancel).ConfigureAwait(false);
             if (res.StatusCode == HttpStatusCode.Unauthorized)

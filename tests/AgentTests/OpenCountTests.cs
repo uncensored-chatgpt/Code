@@ -17,6 +17,7 @@ static class OpenCountTests
         web.Start();
         var got = new List<(string Line, string Headers, string Body)>();
         var status = 204;
+        var agent = "";
         var slow = TimeSpan.Zero;
         _ = Task.Run(async () =>
         {
@@ -24,6 +25,7 @@ static class OpenCountTests
             {
                 var c = await web.GetContextAsync();
                 var body = await new StreamReader(c.Request.InputStream, Encoding.UTF8).ReadToEndAsync();
+                if (c.Request.RawUrl == "/api/code/me") agent = c.Request.UserAgent ?? "";
                 lock (got) got.Add((c.Request.HttpMethod + " " + c.Request.RawUrl, string.Join(", ", c.Request.Headers.AllKeys.Order()), body));
                 _ = Task.Run(async () =>
                 {
@@ -91,6 +93,18 @@ static class OpenCountTests
         Offline.Switch(false);
         await OpenCount.Say(noon.AddDays(5));
         Check("and again after it", got.Count == before + 1);
+        // Signed in, the app says its version when it asks for the account. The signal above still says nothing about the account.
+        var saved = typeof(Account).GetField("_saved", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        var someone = Activator.CreateInstance(Nullable.GetUnderlyingType(saved.FieldType) ?? saved.FieldType, true)!;
+        before = got.Count;
+        await Account.Refresh();
+        Check("signed out: the account is not asked for", got.Count == before);
+        someone.GetType().GetProperty("Key")!.SetValue(someone, "nfc_" + new string('0', 64));
+        saved.SetValue(null, someone);
+        await Account.Refresh();
+        Check("signed in: says its version, the way the server reads it", System.Text.RegularExpressions.Regex.IsMatch(agent, @"^NoFilterGPT-Code/\d{1,3}(\.\d{1,4}){1,3} \((windows|mac)\)$"), agent);
+        await OpenCount.Say(noon.AddDays(5));
+        Check("the signal still has no account in it", got[^1].Headers == "Content-Length, Content-Type, Host" && !got[^1].Body.Contains("nfc_"), got[^1].Headers);
         OpenCount.Start();
         Check("a build from the source never starts it", !Updater.Installed);
         web.Stop();

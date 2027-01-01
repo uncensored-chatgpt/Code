@@ -107,7 +107,7 @@ Es una red de seguridad, no una jaula: los comandos se ejecutan con tus permisos
 <a id="what-it-connects-to"></a>
 ## A qué se conecta
 
-La aplicación descargada avisa a nuestro servidor de que está abierta y de si el agente está trabajando, para que tengamos suficientes servidores. Envía un número aleatorio que cambia cada día, el sistema y la versión. Nunca dice en qué trabajas, no está vinculado a tu cuenta y el modo sin conexión lo desactiva. Con un modelo local y el modo sin conexión, tus chats y archivos se quedan en tu ordenador. Todo a lo que puede conectarse está en el [README en inglés](../README.md#what-it-connects-to).
+La aplicación descargada avisa a nuestro servidor de que está abierta y de si el agente está trabajando, para que tengamos suficientes servidores. Envía un número aleatorio que cambia cada día, el sistema y la versión. Nunca dice en qué trabajas, no está vinculado a tu cuenta y el modo sin conexión lo desactiva. Si has iniciado sesión, también registramos la versión de tu aplicación, el sistema, cuándo la usaste por última vez y cuánto usas nuestros modelos en la nube. Con un modelo local y el modo sin conexión, tus chats y archivos se quedan en tu ordenador. Todo a lo que puede conectarse está en el [README en inglés](../README.md#what-it-connects-to).
 
 ## Licencia
 

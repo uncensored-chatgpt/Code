@@ -107,7 +107,7 @@ C'est un filet de sécurité, pas une cage : les commandes s'exécutent avec vos
 <a id="what-it-connects-to"></a>
 ## À quoi il se connecte
 
-L'application téléchargée signale à notre serveur qu'elle est ouverte et si l'agent travaille, pour que nous ayons assez de serveurs. Elle envoie un nombre aléatoire qui change chaque jour, le système et la version. Elle ne dit jamais sur quoi vous travaillez, ce n'est pas lié à votre compte, et le mode hors ligne le désactive. Avec un modèle local et le mode hors ligne, vos discussions et fichiers restent sur votre ordinateur. Tout ce à quoi elle peut se connecter est listé dans le [README anglais](../README.md#what-it-connects-to).
+L'application téléchargée signale à notre serveur qu'elle est ouverte et si l'agent travaille, pour que nous ayons assez de serveurs. Elle envoie un nombre aléatoire qui change chaque jour, le système et la version. Elle ne dit jamais sur quoi vous travaillez, ce n'est pas lié à votre compte, et le mode hors ligne le désactive. Si vous êtes connecté, nous enregistrons aussi la version de votre application, le système, sa dernière utilisation et votre usage de nos modèles cloud. Avec un modèle local et le mode hors ligne, vos discussions et fichiers restent sur votre ordinateur. Tout ce à quoi elle peut se connecter est listé dans le [README anglais](../README.md#what-it-connects-to).
 
 ## Licence
 
