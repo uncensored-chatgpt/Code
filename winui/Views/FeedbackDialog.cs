@@ -111,7 +111,7 @@ public static class FeedbackDialog
         catch (OfflineException) { return Offline.Sorry("Sending your message"); }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
         {
-            return System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()
+            return Backup.InUse ? Backup.OnlyCoding : System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()
                 ? "Your message couldn't be sent right now. Please try again soon."
                 : "You're not connected to the internet. Please check your connection and try again.";
         }

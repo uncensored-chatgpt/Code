@@ -129,7 +129,7 @@ public sealed partial class AgentPage
         }
         catch (VoiceException ex) { problem = ex.Message; }
         catch (OfflineException) { problem = Offline.Sorry("Writing out what you said"); }
-        catch (HttpRequestException) { problem = "Couldn't reach the voice service. Check the internet connection."; }
+        catch (HttpRequestException) { problem = Backup.InUse ? Backup.OnlyCoding : "Couldn't reach the voice service. Check the internet connection."; }
         catch (OperationCanceledException) { problem = "The voice service took too long."; }
         catch (Exception ex) { problem = "Couldn't write out what you said: " + ex.Message; }
         finally

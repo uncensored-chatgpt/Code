@@ -22,9 +22,7 @@ public sealed partial class MainWindow : Window
     {
         Settings = UiSettings.Load();
         Offline.Start(Settings);        // before anything goes online
-        // Proxies are found and tested from the moment the app opens, so they are ready when a fetch needs one.
         ProxyPool.Instance.OwnProxy = Settings.OwnProxy;
-        ProxyPool.Instance.Start();
         _ = Task.Run(AgentBrowser.CleanUp);
         InitializeComponent();
         _agent = AddPage();
@@ -72,9 +70,22 @@ public sealed partial class MainWindow : Window
         PaintOffline();
         Activated += (_, e) =>
         {
-            if (e.WindowActivationState != WindowActivationState.Deactivated)
-                Notify.Clear();
+            _inFront = e.WindowActivationState != WindowActivationState.Deactivated;
+            if (!_inFront)
+                return;
+            Notify.Clear();
+            if (_started)
+                Account.LookAgain();
+            if (_proNews)
+                TellPro();
         };
+        Account.GotPro += () => DispatcherQueue.TryEnqueue(() =>
+        {
+            _tools.Load();
+            _proNews = true;
+            if (_inFront || OneCopy.TestCopy)
+                TellPro();      // else when they are back from the browser
+        });
         PaintAccount();
         PaintCredits(null);
         Account.Changed += () => DispatcherQueue.TryEnqueue(PaintAccount);
@@ -92,7 +103,8 @@ public sealed partial class MainWindow : Window
             Logo.Source = new BitmapImage(new Uri(logo));
         Closed += (_, _) =>
         {
-            _agent.SaveDraft();
+            if (_started)
+                _agent.SaveDraft();     // before that, last time's draft has not been read yet
             foreach (var page in Pages)
             {
                 page.CloseApart();
@@ -108,11 +120,22 @@ public sealed partial class MainWindow : Window
         _ = Boot();
     }
 
+    bool _started;
+
     async Task Boot()
     {
         try { AppConfig.EnsurePath(); }
         catch (Exception) { }
+        if (!await TermsDialog.Agreed(Root, Settings))
+        {
+            Close();
+            Application.Current.Exit();
+            return;
+        }
+        // Proxies are found and tested from the moment the app opens, so they are ready when a fetch needs one.
+        ProxyPool.Instance.Start();
         await _agent.OnReady();
+        _started = true;
         Updater.Start();
         OpenCount.Start();
         _ = Account.Refresh();
@@ -500,13 +523,21 @@ public sealed partial class MainWindow : Window
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(NavCredits, name);
     }
 
+    bool _inFront, _proNews;
+
+    void TellPro()
+    {
+        _proNews = false;
+        _agent.WelcomePro();
+    }
+
     void PaintAccount()
     {
         PaintCredits(_credits);
         AccountTitle.Text = !Account.SignedIn ? "Sign in" : Account.Pro ? "Pro plan" : "Free plan";
-        AccountUse.Text = !Account.SignedIn ? "For cloud models" : Account.Models.Length == 0 ? "Models on your PC" : !Account.Limited ? "No daily limit"
+        AccountUse.Text = !Account.SignedIn ? "For cloud models" : !Account.Pro && Account.Models.Length == 0 ? "Get Pro" : !Account.Limited ? "No daily limit"
             : Account.UsedPercent >= 100 && Account.Extra > 0 ? LimitDialog.Amount(Account.Extra) + " extra left" : Account.UsedPercent + "% used today";
-        AccountUse.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[Account.SignedIn && Account.Limited && Account.UsedPercent >= 80 && Account.Extra <= 0 ? "AccentBrush" : "MutedBrush"];
+        AccountUse.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[AccountUse.Text == "Get Pro" || Account.SignedIn && Account.Limited && Account.UsedPercent >= 80 && Account.Extra <= 0 ? "AccentBrush" : "MutedBrush"];
         ToolTipService.SetToolTip(NavAccount, Account.SignedIn ? Account.Email : "Use your NoFilterGPT account");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(NavAccount, AccountTitle.Text + ", " + AccountUse.Text);
     }

@@ -13,6 +13,8 @@ public sealed class UiSettings
     // 0 = no limit: the run ends when the model is done (or you press Stop).
     public int MaxSteps { get; set; }
     public int SettingsVersion { get; set; }
+    // The date of the terms of use they agreed to, and when they did (Views/TermsDialog). Empty = not yet.
+    public string TermsAgreed { get; set; } = "";
     // After the agent edits a web page, show it the rendered result and the page errors, and let it fix what is wrong.
     public bool SelfCheck { get; set; } = true;
     // The user's own proxy for proxied fetches, tried before the free pool. Stored as typed, in this settings file.

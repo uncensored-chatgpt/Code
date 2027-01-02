@@ -54,6 +54,14 @@ if (filter == "rewind")
 if (filter == "open_count")
     return await OpenCountTests.Run();
 
+// run-tests.ps1 backup : the second address for networks that block the normal one (no model involved).
+if (filter is "backup" or "backup_live")
+    return await BackupTests.Run(live: filter == "backup_live");
+
+// run-tests.ps1 token_count : how many tokens a chat and a day used (no model involved).
+if (filter == "token_count")
+    return await TokenCountTests.Run(work);
+
 // run-tests.ps1 read_first : an existing file is read before it is replaced (no model involved).
 if (filter == "read_first")
     return await ReadFirstTests.Run(work);

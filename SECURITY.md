@@ -2,7 +2,7 @@
 
 Please don't open a public issue for a security problem.
 
-Use **Report a vulnerability** on the [Security page](https://github.com/uncensored-chatgpt/Code/security) of this repository. Only the maintainers see it. Say what somebody could do, and the steps to see it happen.
+Use **Report a vulnerability** on the [Security page](https://github.com/uncensored-chatgpt/NoFilterCode/security) of this repository. Only the maintainers see it. Say what somebody could do, and the steps to see it happen.
 
 ## What counts
 

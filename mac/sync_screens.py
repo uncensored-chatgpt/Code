@@ -63,7 +63,7 @@ def build(here, win, cut, swap, words):
         t = cut(t, "        SizeToScreen();\n        var ico = ", "        var logo = ", "", n)
         t = swap(t, "        SetTitleBar(TitleBar);\n", "        Ui.Drag(this, TitleBar);\n", n)
         t = swap(t, "Environment.GetCommandLineArgs()", "Mac.Args", n)
-        t = swap(t, "if (e.WindowActivationState != WindowActivationState.Deactivated)", "if (e.WindowActivationState != Windows.UI.Core.CoreWindowActivationState.Deactivated)", n)
+        t = swap(t, "e.WindowActivationState != WindowActivationState.Deactivated", "e.WindowActivationState != Windows.UI.Core.CoreWindowActivationState.Deactivated", n)
         t = swap(t, "WinRT.Interop.WindowNative.GetWindowHandle(this)", "IntPtr.Zero", n)
         return swap(t, "AppContext.BaseDirectory", "Mac.Resources", n)
 

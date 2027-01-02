@@ -50,13 +50,16 @@ public static class Account
         public List<Paid> Paid { get; set; } = [];
     }
 
-    static readonly HttpClient Http = Offline.Client(TimeSpan.FromSeconds(20));
+    // Connecting gets 8 seconds, so there is time left for the second address (Backup) when a firewall swallows the first.
+    static readonly HttpClient Http = Offline.Client(TimeSpan.FromSeconds(20), new Backup(new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(8) }));
     static readonly object Gate = new();
     static Saved? _saved;
     static string FilePath => Path.Combine(UiSettings.DirectoryPath, "account.dat");
 
     // Raised on any thread when someone signs in or out, or the plan or today's use changed.
     public static event Action? Changed;
+    // Raised on any thread, once, when an account that was free has Pro now while the app is open.
+    public static event Action? GotPro;
 
     static Saved Now
     {
@@ -114,10 +117,12 @@ public static class Account
     public static bool IsOurs(string baseUrl) =>
         baseUrl.TrimEnd('/') == ModelsUrl || Uri.TryCreate(baseUrl, UriKind.Absolute, out var u) && u.Host.Equals("api.nofiltergpt.com", StringComparison.OrdinalIgnoreCase);
 
-    static void Store(Saved next)
+    static Saved Store(Saved next)
     {
+        var was = Now;
         lock (Gate)
         {
+            was = _saved ?? was;
             _saved = next;
             try
             {
@@ -133,6 +138,7 @@ public static class Account
             }
         }
         Changed?.Invoke();
+        return was;
     }
 
     static string Random(int bytes) => Url64(RandomNumberGenerator.GetBytes(bytes));
@@ -158,8 +164,21 @@ public static class Account
             else
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             var code = await WaitForCode(listener, state, limit.Token).ConfigureAwait(false);
-            using var res = await Http.PostAsync(Api + "/exchange",
-                new StringContent(JsonSerializer.Serialize(new { code, verifier }), Encoding.UTF8, "application/json"), limit.Token).ConfigureAwait(false);
+            HttpResponseMessage res;
+            try
+            {
+                res = await Http.PostAsync(Api + "/exchange",
+                    new StringContent(JsonSerializer.Serialize(new { code, verifier }), Encoding.UTF8, "application/json"), limit.Token).ConfigureAwait(false);
+            }
+            // Got the code from the browser, but our server would not answer: a firewall (company, school, Meraki) can block it.
+            catch (Exception ex) when (ex is HttpRequestException or IOException or System.Net.Sockets.SocketException or TaskCanceledException or TimeoutException && !limit.IsCancellationRequested)
+            {
+                throw new InvalidOperationException(System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()
+                    ? LocalAgent.Blocked
+                    : "You're not connected to the internet. Please check your connection and try again.");
+            }
+            using (res)
+            {
             var text = await res.Content.ReadAsStringAsync(limit.Token).ConfigureAwait(false);
             if (!res.IsSuccessStatusCode)
                 throw new InvalidOperationException(AppConfig.ExtractError(text, (int)res.StatusCode));
@@ -168,6 +187,7 @@ public static class Account
             Store(next);
             if (before.Length > 0 && before != next.Key)
                 _ = SwitchOff(before);
+            }
         }
         finally { listener.Stop(); }
         await Refresh(cancel).ConfigureAwait(false);
@@ -220,6 +240,7 @@ public static class Account
         var before = Now;
         if (before.Key.Length == 0)
             return;
+        _asked = DateTime.UtcNow;
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, Api + "/me");
@@ -255,13 +276,79 @@ public static class Account
                 Known = r.GetProperty("models").EnumerateArray().Select(m => Str(m, "id")).ToList(),
                 Allowed = r.GetProperty("models").EnumerateArray().Where(m => m.GetProperty("allowed").GetBoolean()).Select(m => Str(m, "id")).ToList(),
             };
-            if (Now.Key == before.Key)      // not signed out meanwhile
-                Store(next);
+            if (Now.Key != before.Key)      // signed out meanwhile
+                return;
+            // Known is empty right after signing in, before the server has said anything about the plan.
+            if (Store(next) is { Pro: false, Known.Count: > 0 } && next.Pro)
+                GotPro?.Invoke();
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
         {
         }
     }
+
+    static DateTime _asked;
+
+    // A long task can use up a day's tokens by itself, so the use is looked up while it works as well, once a minute.
+    // Between two steps, never during one: while a model answers, the server has the whole chat set aside as used.
+    public static async Task LookUpUse(CancellationToken cancel)
+    {
+        if (!Limited || DateTime.UtcNow - _asked < TimeSpan.FromMinutes(1))
+            return;
+        using var soon = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        soon.CancelAfter(4000);
+        await Refresh(soon.Token).ConfigureAwait(false);
+    }
+
+    // After a run: a moment later, when the server has counted the last answer (or the part that came before Stop).
+    public static async Task RefreshSoon()
+    {
+        await Task.Delay(1500).ConfigureAwait(false);
+        await Refresh().ConfigureAwait(false);
+    }
+
+    // The window came to the front: whoever just subscribed in the browser or on a phone sees it here, without starting the app again.
+    public static void LookAgain()
+    {
+        if (SignedIn && !Offline.On && DateTime.UtcNow - _asked > (Pro ? TimeSpan.FromMinutes(10) : TimeSpan.FromSeconds(15)))
+            _ = Refresh();
+    }
+
+    static System.Threading.Timer? _waiting;
+    static int _waitTicks, _waitGen;
+
+    // A free account was sent to the plans on the website: asks now and then until it has Pro, for half an hour at most.
+    // A plain timer, not an async loop, so it keeps ticking even while the window is hidden or the UI thread is busy.
+    public static void AwaitPro()
+    {
+        if (!SignedIn || Pro)
+            return;
+        Interlocked.Exchange(ref _waiting, null)?.Dispose();
+        _waitTicks = 0;
+        var gen = ++_waitGen;
+        System.Threading.Timer mine = null!;
+        mine = new System.Threading.Timer(_ => Ask(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+        _waiting = mine;
+
+        async void Ask()
+        {
+            if (gen != _waitGen)        // a newer wait replaced this one
+                return;
+            if (!SignedIn || Pro || ++_waitTicks > 200)        // ~30 min
+            {
+                StopWaiting();
+                return;
+            }
+            try { await Refresh().ConfigureAwait(false); }
+            catch { }
+            if (_waitTicks == 30)       // after ~2 min, ease off to every 20 s
+                mine.Change(TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
+            if (Pro)
+                StopWaiting();
+        }
+    }
+
+    static void StopWaiting() => Interlocked.Exchange(ref _waiting, null)?.Dispose();
 
     // The server no longer knows this key: it was switched off on the website, or on another sign-in.
     public static void Forget(string key)

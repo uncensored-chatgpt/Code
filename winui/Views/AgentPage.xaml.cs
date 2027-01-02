@@ -509,20 +509,9 @@ public sealed partial class AgentPage : UserControl
         if (Account.Packs.Count > 0)
             ShowBanner(text, InfoBarSeverity.Warning, "Get more", () => { Banner.IsOpen = false; _ = MoreTokens(ranOut: false); });
         else if (!Account.Pro)
-            ShowBanner(text, InfoBarSeverity.Warning, "See plans", () => { Banner.IsOpen = false; OpenPlans(); });
+            ShowBanner(text, InfoBarSeverity.Warning, "Get Pro", () => { Banner.IsOpen = false; GetPro(); });
         else
             ShowBanner(text, InfoBarSeverity.Warning);
-    }
-
-    DateTime _useAsked;
-
-    // A long task can use up a day's tokens by itself, so the use is looked up while it works as well.
-    void LookUpUse()
-    {
-        if (!Account.Limited || SelectedModel?.Ours != true || DateTime.UtcNow - _useAsked < TimeSpan.FromMinutes(1))
-            return;
-        _useAsked = DateTime.UtcNow;
-        _ = Account.Refresh();
     }
 
     async void AccountChanged()
@@ -546,8 +535,8 @@ public sealed partial class AgentPage : UserControl
         menu.Items.Add(new MenuFlyoutItem { Text = Account.Email, IsEnabled = false });
         if (!Account.Pro)
         {
-            var plans = new MenuFlyoutItem { Text = "See plans" };
-            plans.Click += (_, _) => OpenPlans();
+            var plans = new MenuFlyoutItem { Text = "Get Pro" };
+            plans.Click += (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, GetPro);
             menu.Items.Add(plans);
         }
         if (Account.Limited && Account.Packs.Count > 0)      // the server has packs on sale
@@ -592,8 +581,19 @@ public sealed partial class AgentPage : UserControl
         catch (Exception ex) { ShowBanner(ex.Message, InfoBarSeverity.Error); }
     }
 
-    static void OpenPlans() =>
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Account.PlansUrl) { UseShellExecute = true });
+    async void GetPro()
+    {
+        try { await LimitDialog.ShowPro(XamlRoot); }
+        catch (Exception ex) { ShowBanner(ex.Message, InfoBarSeverity.Error); }
+    }
+
+    // A free account has Pro now.
+    public void WelcomePro()
+    {
+        if (_lockShown)
+            Banner.IsOpen = _lockShown = false;
+        Celebrate("done", "You have Pro now", "All models in your subscription are ready.");
+    }
 
     static CancellationTokenSource? _signingIn;
 
@@ -717,7 +717,7 @@ public sealed partial class AgentPage : UserControl
                 "Sign in", () => { Banner.IsOpen = false; _ = SignIn(); });
         else if (why == "subscribe")
             ShowBanner(text ?? "Cloud models need a NoFilterGPT Pro subscription. Models on your PC work without one.", InfoBarSeverity.Warning,
-                "See plans", () => { Banner.IsOpen = false; OpenPlans(); });
+                "Get Pro", () => { Banner.IsOpen = false; GetPro(); });
         else
             ShowBanner(text ?? "", InfoBarSeverity.Warning);
         _lockShown = true;
@@ -1277,7 +1277,7 @@ public sealed partial class AgentPage : UserControl
             SelectModel(detail.Session.Provider, detail.Session.Model, detail.Session.EndpointId);
             _context = detail.Session.ContextLength;
             _costKnown = detail.Session.CostKnown || detail.Session.Provider == "ollama";
-            PaintTokens(detail.Session.TotalTokens, detail.Session.CostUsd, _costKnown, 0);
+            PaintTokens(detail.Session.TotalTokens, detail.Session.CostUsd, _costKnown, detail.Session.LastPrompt);
             RenderHistory(detail.Messages);
             RefreshUndo();
             FindFromSearch(id);
@@ -3267,6 +3267,18 @@ public sealed partial class AgentPage : UserControl
         var text = forced ?? Prompt.Text.Trim();
         if (text.Length == 0 && _attachments.Count == 0)
             return;
+        if (SelectedModel is { IsHeader: false, Model.Length: > 0, Locked: "subscribe" })
+        {
+            // They may have subscribed a moment ago: ask before saying no.
+            await Account.Refresh();
+            if (Account.Pro)
+            {
+                _accountSeen = AccountKind();
+                await ReloadModels();
+            }
+            if (_busy)
+                return;     // pressed twice
+        }
         if (SelectedModel is { IsHeader: false, Model.Length: > 0 } ready && ready.Locked.Length > 0)
         {
             ExplainLock(ready.Locked);
@@ -3454,7 +3466,7 @@ public sealed partial class AgentPage : UserControl
             if (usesEngine)
                 LocalEngine.Leave();
             if (choice.Ours && Account.SignedIn)
-                _ = Account.Refresh();
+                _ = Account.RefreshSoon();
             ClearRunState();
             StopPump();
             if (_live != null)
@@ -3616,7 +3628,6 @@ public sealed partial class AgentPage : UserControl
                     _context = ev.ContextLength;
                 _costKnown = ev.CostKnown;
                 PaintTokens(ev.SessionTotal, ev.CostUsd, ev.CostKnown, ev.Prompt);
-                LookUpUse();
                 break;
             case "approval_required":
                 SetWorking("Waiting for your approval\u2026");
@@ -3971,6 +3982,9 @@ public sealed partial class AgentPage : UserControl
             if (_preview != null)
                 line = line.Replace(_preview.Url, "/", StringComparison.OrdinalIgnoreCase);
             if (line.Contains("favicon.ico", StringComparison.OrdinalIgnoreCase))
+                return;
+            // Our own offline rule (PreviewServer.OnlyNear), which this browser engine does not know: not the page's mistake.
+            if (line.Contains("Content-Security-Policy directive 'webrtc'", StringComparison.Ordinal))
                 return;
             if (line.Length > 300)
                 line = line[..300] + "\u2026";
@@ -4380,6 +4394,7 @@ public sealed partial class AgentPage : UserControl
     {
         var price = known ? (cost <= 0 ? (SelectedModel?.Provider == "ollama" ? "free" : "") : "~$" + cost.ToString(cost < 0.01 ? "0.0000" : "0.00")) : "price unknown";
         TokenText.Text = total <= 0 ? "" : FormatCount(total) + " tokens used" + (price.Length > 0 ? " \u00B7 " + price : "");
+        ToolTipService.SetToolTip(TokenText, "What the model read and wrote in this chat. Text it still knows from the step before isn't counted again.");
         _contextShare = _context > 0 ? Math.Min(1.0, (double)prompt / _context) : 0;
         ContextFill.Width = ContextBar.ActualWidth * _contextShare;
         var pct = _context > 0 ? (int)Math.Round(100.0 * prompt / _context) : 0;

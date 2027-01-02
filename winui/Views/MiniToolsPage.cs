@@ -88,6 +88,8 @@ public sealed partial class MiniToolsPage : UserControl
     public static void Browse(string path)
     {
         var url = path.StartsWith("https://", StringComparison.Ordinal) ? path : Account.Page(path);
+        if (url == Account.PlansUrl)
+            Account.AwaitPro();
         if (OneCopy.TestCopy)
             File.WriteAllText(Path.Combine(UiSettings.DirectoryPath, "opened-url.txt"), url);
         else

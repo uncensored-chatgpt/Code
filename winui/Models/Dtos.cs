@@ -160,7 +160,9 @@ public sealed class SessionInfo
     [JsonPropertyName("max_steps")] public int MaxSteps { get; set; }
     [JsonPropertyName("auto_approve")] public bool AutoApprove { get; set; }
     [JsonPropertyName("prefer_proxy")] public bool PreferProxy { get; set; }
-    [JsonPropertyName("total_tokens")] public int TotalTokens { get; set; }
+    // Up to 1.4.29 the chat's count was "total_tokens". It counted the whole chat again at every step, so it is not carried over.
+    [JsonPropertyName("used_tokens")] public int TotalTokens { get; set; }
+    [JsonPropertyName("last_prompt")] public int LastPrompt { get; set; }       // how full the chat's memory was
     [JsonPropertyName("cost_usd")] public double CostUsd { get; set; }
     [JsonPropertyName("cost_known")] public bool CostKnown { get; set; }
 }

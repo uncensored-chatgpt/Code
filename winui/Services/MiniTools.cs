@@ -95,7 +95,7 @@ public static class MiniTools
             return (res.StatusCode, body);
         }
         catch (OfflineException ex) { throw new Refused(ex.Message); }
-        catch (Exception ex) when (ex is HttpRequestException or IOException) { throw new Refused("NoFilterGPT could not be reached. Please check your internet connection."); }
+        catch (Exception ex) when (ex is HttpRequestException or IOException) { throw new Refused(Backup.InUse ? Backup.OnlyCoding : "NoFilterGPT could not be reached. Please check your internet connection."); }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { throw new Refused("This took too long. Please try again."); }
     }
 
@@ -286,7 +286,7 @@ public static class MiniTools
             throw Why(res.StatusCode, body);
         }
         catch (OfflineException ex) { throw new Refused(ex.Message); }
-        catch (Exception ex) when (ex is HttpRequestException or IOException) { throw new Refused("NoFilterGPT could not be reached. Please check your internet connection."); }
+        catch (Exception ex) when (ex is HttpRequestException or IOException) { throw new Refused(Backup.InUse ? Backup.OnlyCoding : "NoFilterGPT could not be reached. Please check your internet connection."); }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { throw new Refused("This took too long. Please try again."); }
     }
 

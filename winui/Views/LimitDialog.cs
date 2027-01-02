@@ -91,7 +91,7 @@ public static class LimitDialog
                 waiting.Visibility = Visibility.Visible;
             }
             if (!Account.Pro)
-                body.Children.Add(Row("Subscribe", "Far more tokens every day, and all our models", "See plans", true, () => Go(Account.PlansUrl)));
+                body.Children.Add(Row("Subscribe", "Far more tokens every day, and all our models", "See plans", true, () => { Go(Account.PlansUrl); Account.AwaitPro(); }));
             foreach (var pack in Account.Packs)
                 body.Children.Add(Row(Amount(pack.Tokens) + " tokens", "Once, lasts a year", "$" + (pack.Cents / 100.0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
                     Account.Pro && pack == Account.Packs[0], () => Go(Account.TokensUrl)));
@@ -132,6 +132,54 @@ public static class LimitDialog
             return more;
         }
         finally { _open = false; }
+    }
+
+    // What Pro gives, and one button to get it. It waits here while they pay in the browser and closes by itself once the plan is there.
+    public static async Task ShowPro(XamlRoot root)
+    {
+        if (_open)
+            return;
+        _open = true;
+        var got = () => { };
+        try
+        {
+            var body = new StackPanel { Spacing = 12, Width = 420 };
+            foreach (var line in new[] { "Uncensored cloud models, no strong computer needed", "Everything in Pro on nofiltergpt.com", "Daily fair-use limit, cancel anytime" })
+            {
+                var row = new Grid { ColumnSpacing = 10 };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.Children.Add(new FontIcon { Glyph = "\uE73E", FontSize = 14, Foreground = Res("AccentBrush"), VerticalAlignment = VerticalAlignment.Center });
+                var words = Text(line, "TextBrush");
+                Grid.SetColumn(words, 1);
+                row.Children.Add(words);
+                body.Children.Add(row);
+            }
+            var waiting = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Visibility = Visibility.Collapsed };
+            waiting.Children.Add(Controls.Motion.Make("waiting", 44, loop: true, still: 0));
+            waiting.Children.Add(new TextBlock { Text = "Finish in your browser, as " + Account.Email + ". Pro turns on here by itself, no restart needed.", TextWrapping = TextWrapping.Wrap,
+                Foreground = Res("MutedBrush"), VerticalAlignment = VerticalAlignment.Center, MaxWidth = 360 });
+            body.Children.Add(waiting);
+            var dialog = new ContentDialog { Title = "Get NoFilterGPT Pro", Content = body, PrimaryButtonText = "Get Pro", CloseButtonText = "Not now", DefaultButton = ContentDialogButton.Primary, XamlRoot = root };
+            dialog.PrimaryButtonClick += (_, e) =>
+            {
+                e.Cancel = true;        // stays open while they pay
+                Browse(Account.PlansUrl);
+                Account.AwaitPro();
+                waiting.Visibility = Visibility.Visible;
+                dialog.PrimaryButtonText = "Open it again";
+                dialog.CloseButtonText = "Close";
+            };
+            var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+            got = () => ui.TryEnqueue(() => dialog.Hide());      // the news comes on another thread
+            Account.GotPro += got;
+            await dialog.ShowAsync();
+        }
+        finally
+        {
+            Account.GotPro -= got;
+            _open = false;
+        }
     }
 
     static TextBlock Text(string text, string brush) => new() { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Res(brush), VerticalAlignment = VerticalAlignment.Center };

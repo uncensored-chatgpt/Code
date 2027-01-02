@@ -279,7 +279,6 @@ public sealed class LocalSession
     public static LocalSession Import(SessionInfo old, List<ChatMessage> messages)
     {
         var s = Create(old.Title, old.Workspace);
-        s.Info.TotalTokens = old.TotalTokens;
         s.Info.CostUsd = old.CostUsd;
         var open = new HashSet<string>();
         foreach (var m in messages)
@@ -385,11 +384,14 @@ public sealed class LocalSession
 
 public sealed class LocalAgent
 {
-    static readonly HttpClient Http = Offline.Client(Timeout.InfiniteTimeSpan, new SocketsHttpHandler
+    // No overall timeout, because a real answer can stream for minutes; but give up fast on making the connection,
+    // so a blocked network (a company or school firewall) shows its message instead of spinning forever.
+    static readonly HttpClient Http = Offline.Client(Timeout.InfiniteTimeSpan, new Backup(new SocketsHttpHandler
     {
         AutomaticDecompression = DecompressionMethods.All,
         PooledConnectionLifetime = TimeSpan.FromMinutes(10),
-    });
+        ConnectTimeout = TimeSpan.FromSeconds(15),
+    }));
 
     const int MaxToolChars = 14000;
 
@@ -607,6 +609,8 @@ public sealed class LocalAgent
             cancel.ThrowIfCancellationRequested();
             if (ep.ContextLength > 0 && _lastPrompt > ep.ContextLength * 0.72 && session.Messages.Count > 10)
                 await Compact(session, ep, workspace, emit, cancel).ConfigureAwait(false);
+            if (step > 1 && ep.BaseUrl == Account.ModelsUrl)
+                await Account.LookUpUse(cancel).ConfigureAwait(false);
             await emit(new SseEvent { Type = "step", Step = step, MaxSteps = maxSteps == int.MaxValue ? 0 : maxSteps }).ConfigureAwait(false);
 
             Turn turn;
@@ -657,11 +661,12 @@ public sealed class LocalAgent
                 break;
             }
 
-            _lastPrompt = turn.Prompt;
+            var before = _lastPrompt;
+            session.Info.LastPrompt = _lastPrompt = turn.Prompt;
             if (turn.Total > 0)
             {
-                session.Info.TotalTokens += turn.Total;
-                session.Info.CostUsd += turn.Cost >= 0 ? turn.Cost : (turn.Prompt * ep.PriceIn + turn.Completion * ep.PriceOut) / 1_000_000.0;
+                session.Info.TotalTokens += NewTokens(turn, before);
+                session.Info.CostUsd += Price(turn, ep);
                 session.Info.CostKnown = ep.Free || ep.PriceIn > 0 || ep.PriceOut > 0;
                 await emit(new SseEvent
                 {
@@ -1142,6 +1147,7 @@ public sealed class LocalAgent
         public string Content = "";
         public List<Call> Calls = new();
         public int Prompt, Completion, Total;
+        public int Again = -1;          // the part of Prompt the server still knew from the step before; -1 = it did not say
         public double Cost = -1;        // in dollars, when our server says what this answer cost
     }
 
@@ -1156,16 +1162,27 @@ public sealed class LocalAgent
     // Our own models could not be reached or their server failed: say we're on it, not the technical reason.
     // Only for our server; a refused request ("too long", for example) keeps its own message.
     public const string Maintenance = "We're under maintenance right now. Please try again soon.";
+    // The machine is online but our server would not answer: most often a company, school or guest network blocking us,
+    // so point there first. Still true if it is our own outage: the last line covers that.
+    public const string Blocked = "Couldn't reach NoFilterGPT's servers. A company, school or public Wi-Fi network can "
+        + "block them — a firewall like Cisco Meraki is a common cause. Try another network (a phone hotspot works), or "
+        + "run a model on your own PC. If your network is fine, our servers may be busy — try again soon.";
     static string? OursDown(LocalEndpoint ep, Exception ex)
     {
         if (ex is OfflineException)
             return Offline.Sorry(ep.Name);
         if (ep.BaseUrl != Account.ModelsUrl)
             return null;
-        if (ex is HttpRequestException or IOException or CutOff or TimeoutException && !System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable())
-            return "You're not connected to the internet. Please check your connection and try again.";
-        var down = ex is HttpRequestException or IOException or CutOff or TimeoutException
-            || Regex.IsMatch(ex.Message, @"^HTTP (5\d\d|429)\b") && !ex.Message.Contains("Too many requests", StringComparison.OrdinalIgnoreCase)
+        var brokeOff = ex is IOException or CutOff;                         // it was answering, then stopped
+        if (brokeOff || ex is HttpRequestException or TimeoutException)     // or no connection could be made at all
+        {
+            if (!System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable())
+                return "You're not connected to the internet. Please check your connection and try again.";
+            if (!brokeOff)
+                return Blocked;      // online, but our host is out of reach: likely their network is blocking us
+        }
+        // Otherwise the server did answer, with an error of its own or half a reply: that is on us.
+        var down = brokeOff || Regex.IsMatch(ex.Message, @"^HTTP (5\d\d|429)\b") && !ex.Message.Contains("Too many requests", StringComparison.OrdinalIgnoreCase)
             || ex.Message.Contains("model_down") || ex.Message.Contains("not_ready") || ex.Message == "no response";
         return down ? Maintenance : null;
     }
@@ -1179,6 +1196,12 @@ public sealed class LocalAgent
         }
         catch (Exception) { return ""; }
     }
+
+    static double Price(Turn turn, LocalEndpoint ep) => turn.Cost >= 0 ? turn.Cost : (turn.Prompt * ep.PriceIn + turn.Completion * ep.PriceOut) / 1_000_000.0;
+
+    // Every step sends the whole chat again. Only what the model had not read yet counts as used, which is also how the
+    // server counts a day's tokens. A server that does not say what it still knew: then it is the step before.
+    static int NewTokens(Turn turn, int before) => Math.Max(0, turn.Total - Math.Clamp(turn.Again >= 0 ? turn.Again : before, 0, turn.Prompt));
 
     static async Task<Turn> Complete(LocalEndpoint ep, JsonObject body, bool jsonMode, Func<SseEvent, Task> emit, CancellationToken cancel)
     {
@@ -1202,6 +1225,16 @@ public sealed class LocalAgent
             catch (HttpRequestException ex)
             {
                 last = ex;
+                continue;
+            }
+            // ConnectTimeout ran out (.NET reports it as a cancel, but the user did not stop): a firewall that swallows
+            // the connection does this. One more try, not two, so the message comes in about half a minute. For our own
+            // server that second try was the second address already (Backup).
+            catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+            {
+                last = new TimeoutException("the connection could not be made in time");
+                if (attempt > 0 || ep.BaseUrl == Account.ModelsUrl)
+                    break;
                 continue;
             }
             using (res)
@@ -1308,6 +1341,9 @@ public sealed class LocalAgent
                     turn.Prompt = Int(usage, "prompt_tokens");
                     turn.Completion = Int(usage, "completion_tokens");
                     turn.Total = Int(usage, "total_tokens");
+                    if (usage.TryGetProperty("prompt_tokens_details", out var parts) && parts.ValueKind == JsonValueKind.Object
+                        && parts.TryGetProperty("cached_tokens", out var known) && known.ValueKind == JsonValueKind.Number)
+                        turn.Again = Int(parts, "cached_tokens");
                     if (ours && usage.TryGetProperty("cost", out var cost) && cost.ValueKind == JsonValueKind.Number)
                         turn.Cost = cost.GetDouble();
                     if (turn.Total == 0)
@@ -1827,6 +1863,8 @@ public sealed class LocalAgent
             ProblemLog.Write("summary_failed", ep.Model, workspace, ex.Message);
             return;
         }
+        session.Info.TotalTokens += NewTokens(turn, 0);
+        session.Info.CostUsd += Price(turn, ep);
         var notes = StripThink(turn.Content).Trim();
         if (notes.Length < 40)
         {
@@ -1912,7 +1950,7 @@ public sealed class LocalAgent
         if (Regex.IsMatch(command, @"http\.server|\bnpx\s+(serve|http-server|live-server)\b|\bserve\s+-l\b|\bStart-Process\b.*\.html|^\s*(start|explorer)\s+\S+\.html", RegexOptions.IgnoreCase))
             return "error: not needed. The app already shows your .html files in a live preview next to the chat and reloads them after every edit. Do not start a server or open a browser; just finish the page.";
         if (!autoApprove && RiskyCommand.Why(command) is { } why && !await approve(command, "This command " + why + ".").ConfigureAwait(false))
-            return "denied: the user did not allow this command. Do it another way or ask them.";
+            return "denied: the user did not allow this command. Do not try the same thing in another way. Go on without it, or ask them.";
         return null;
     }
 
